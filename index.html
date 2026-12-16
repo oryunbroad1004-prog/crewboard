@@ -379,10 +379,10 @@ function vCheck(){
 function vRoster(){
   const w=weekDays(), r=ROSTER[ymd(w[0])], today=ymd(new Date());
   if(!r)return `${weekBar()}<p class="clear">이 주의 근무표는 아직 옮겨 적지 않았습니다. 근무표 시트에서 확인해 주세요.</p>`;
-  const short=t=>t.replace(/:00$/,'');
+  const short=t=>/^\d+$/.test(t.trim())?t.trim()+':00':t;
   const head=w.map(d=>`<th class="${ymd(d)===today?'today':''}">${DOW[d.getDay()]}<b>${d.getDate()}</b></th>`).join('');
   const body=CREW.map(n=>`<tr><th class="name" scope="row">${n}</th>${w.map((d,i)=>{const v=(r.rows[n]||[])[i]||'',t=ymd(d)===today?' today':'';
-    return /~/.test(v)?`<td class="mono${t}">${v.split('~').map(short).join('<br>')}</td>`:`<td class="${v==='휴무'?'off':'lv'}${t}">${v||'·'}</td>`}).join('')}<td class="sum mono">${short(r.sum[n]||'')}</td></tr>`).join('');
+    return /~/.test(v)?`<td class="mono${t}">${v.split('~').map(short).join('<br>')}</td>`:`<td class="${v?'off':''}${t}">${v||'·'}</td>`}).join('')}<td class="sum mono">${short(r.sum[n]||'')}</td></tr>`).join('');
   return `${weekBar()}<p class="note">${esc(r.note)}</p>
   <div class="scroll"><table><colgroup><col class="c-name"><col span="7"><col class="c-sum"></colgroup><thead><tr><th class="name"></th>${head}<th>합계<b>시간</b></th></tr></thead><tbody>${body}</tbody></table></div>
   <p class="note">"영상팀 통합 근무표" 시트를 12/16에 옮겨 적은 내용입니다. 수정은 시트에서 하고, 여기는 보기 전용입니다.</p>`;
