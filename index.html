@@ -51,7 +51,17 @@ button:disabled{opacity:.35;cursor:default}
 .tally small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .offair{flex:none;background:var(--pgm);border:0;border-radius:3px;color:#fff;font-size:12px;padding:2px 8px}
 .grow{flex:1 1 0;min-width:0}
-.clock{font-size:14px}
+.clock{font-size:30px;font-weight:600;line-height:1;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.tally small{font-variant-numeric:tabular-nums}
+.tally[data-s="stby"] small{color:var(--fg);font-size:14px}
+.cd{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:10px;background:rgba(10,13,16,.93);color:#fff;text-align:center;padding:16px}
+.cd[hidden]{display:none}
+.cd small{font-size:18px;color:#a3aebb}
+.cd b{font-family:var(--f-label);font-weight:700;font-size:min(62vw,52vh);line-height:.85;font-variant-numeric:tabular-nums;color:#f2b134}
+.cd[data-on] b{color:#ff5457;font-size:min(24vw,30vh);letter-spacing:.06em}
+.cd span{font-size:12px;color:#a3aebb}
+@media (prefers-reduced-motion:no-preference){.cd b{animation:cdpop .9s ease-out}}
+@keyframes cdpop{0%{transform:scale(1.25);opacity:.4}25%{transform:scale(1);opacity:1}}
 .alarm{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 10px;font-size:13px}
 .alarm[aria-pressed="true"]{border-color:var(--pvw);color:var(--pvw)}
 .sync{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
@@ -159,6 +169,7 @@ td.sum{font-weight:700}
   <button class="alarm" id="alarm" aria-pressed="false">알람 소리 켜기</button>
   <span class="sync" id="sync" data-m="wait"><i></i><span id="syncText">연결 중</span></span>
 </div></header>
+<div class="cd" id="cd" hidden role="timer"><small id="cdName"></small><b id="cdNum"></b><span>화면을 누르면 닫힙니다</span></div>
 <div class="live" id="live" hidden><div class="wrap"><b id="liveText"></b><button id="liveOff">확인</button></div></div>
 <nav class="tabs"><div class="wrap">
   <a href="#week">일정</a><a href="#check">체크리스트</a><a href="#roster">근무표</a>
@@ -422,7 +433,24 @@ function tick(){
   if(ms<=0&&fired===s.id)document.getElementById('live').hidden=true;
   const sec=Math.max(0,Math.floor(ms/1000)),d=Math.floor(sec/86400),hh=Math.floor(sec%86400/3600),mm=Math.floor(sec%3600/60),ss=sec%60;
   document.getElementById('tallyNext').textContent=s.name+(st==='on'?'':' T−'+(d?d+'일 ':'')+pad(hh)+':'+pad(mm)+':'+pad(ss));
+  /* 시작 10초 전부터 큰 숫자 카운트다운, 시작 후 3초간 ON AIR */
+  const cd=document.getElementById('cd'), left=Math.ceil(ms/1000), show=cdOff!==s.id&&left<=10&&ms>-3000;
+  if(show){const txt=left>0?String(left):'ON AIR', num=document.getElementById('cdNum');
+    if(num.textContent!==txt||cd.hidden){document.getElementById('cdName').textContent=s.name+' '+hm(s.start);
+      num.textContent=txt;if(left>0)delete cd.dataset.on;else cd.dataset.on='1';
+      num.style.animation='none';void num.offsetWidth;num.style.animation='';blip(left>0?660:990,left>0?0.12:0.7)}
+    cd.hidden=false}
+  else cd.hidden=true;
 }
+let cdOff='';
+function blip(f,len){
+  if(!actx)return; try{actx.resume()}catch(e){}
+  const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
+  o.frequency.value=f;o.connect(g);g.connect(actx.destination);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.4,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+  o.start(t);o.stop(t+len+0.03);
+}
+document.getElementById('cd').addEventListener('click',e=>{const s=sessions.find(x=>!ended(x));if(s)cdOff=s.id;e.currentTarget.hidden=true});
 document.getElementById('alarm').addEventListener('click',e=>{
   const b=e.currentTarget;
   if(actx){try{actx.close()}catch(x){} actx=null;b.setAttribute('aria-pressed','false');b.textContent='알람 소리 켜기';return}
