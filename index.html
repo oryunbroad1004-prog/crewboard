@@ -1,15 +1,15 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>방송실 크루보드</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans+KR:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* Layout: 조정실 콘솔. 상단은 탈리 램프와 시계가 있는 상태 바, 본문은 요일을 골라 하루치만 보는 런다운. */
 :root{
   --bg:#0f1317; --panel:#171c22; --panel2:#1f262e; --line:#2b343e;
   --fg:#e8ecef; --muted:#8d99a6;
   --pgm:#ff5457; --pvw:#35d07f; --stby:#f2b134; --on:#0f1317;
-  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
-  --f-label:"Barlow Condensed","IBM Plex Sans KR",sans-serif;
-  --f-mono:"JetBrains Mono",Consolas,monospace;
+  --f-body:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-label:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-mono:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   color-scheme:dark;
 }
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){
@@ -174,6 +174,10 @@ details.more[open] summary{margin-bottom:4px}
 .cueact button,.cueadd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:7px 12px;font-size:13px;color:var(--fg)}
 .cueact .pri{background:var(--pvw);border-color:var(--pvw);color:var(--on);font-weight:600}
 .cueact .del{margin-left:auto;color:var(--pgm)}
+.cuefile,a.cueadd{display:inline-flex;align-items:center;cursor:pointer;text-decoration:none}
+.cuepend{display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:var(--panel);border-left:3px solid var(--stby);border-radius:0 4px 4px 0;font-size:14px}
+.cuepend span{color:var(--muted);font-size:13px}
+.cueimg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:4px;background:#fff}
 .cuef{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:6px;padding:10px 12px}
 .cuef label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .cuef .full{grid-column:1/-1}
@@ -496,6 +500,7 @@ function vMonth(){
   const tag={sp:'<span class="tag" style="color:var(--pgm);border-color:var(--pgm)">특별</span>',svc:'<span class="tag">예배</span>',shoot:'<span class="tag sh">촬영</span>',meet:'<span class="tag">모임</span>'};
   const list=ev.length?ev.map(e=>`<div class="mrow${at(mSel,e.t).getTime()+DUR<now?' old':''}"><span class="t mono">${e.t}</span><span class="n">${esc(e.name)}</span>${tag[e.kind]}</div>`).join(''):'<p class="clear">이 날은 일정이 없습니다.</p>';
   return `<section class="month"><div class="weekbar"><button data-act="mon" data-v="-1" aria-label="이전 달"${mOff<=-1?' disabled':''}>‹</button><b>${first.getFullYear()}년 ${first.getMonth()+1}월</b><button data-act="mon" data-v="1" aria-label="다음 달"${mOff>=3?' disabled':''}>›</button></div>
+  <div class="cueact"><button class="cueadd" data-act="mref">↻ 달력 새로고침</button><span class="note" style="align-self:center">${mcpNs&&calState==='live'?'캘린더 '+hm(new Date(calAt))+' 기준':'촬영 일정 '+SHOOTS_AT+' 기준'}</span></div>
   <div class="mgrid">${[...DOW].map(x=>`<span class="mhd">${x}</span>`).join('')}${cells}</div>
   <p class="mleg"><span><span class="mdots"><i class="sp"></i></span>특별 예배</span><span><span class="mdots"><i class="svc"></i></span>예배</span><span><span class="mdots"><i class="shoot"></i></span>촬영</span><span><span class="mdots"><i class="meet"></i></span>모임</span></p>
   <p class="cday">${md(sd0)}</p><div style="display:flex;flex-direction:column;gap:5px">${list}</div></section>`;
@@ -522,6 +527,101 @@ function vRoster(){
   <div class="scroll"><table><colgroup><col class="c-name"><col span="7"><col class="c-sum"></colgroup><thead><tr><th class="name"></th>${head}<th>합계<b>시간</b></th></tr></thead><tbody>${body}</tbody></table></div>
   <p class="note">"영상팀 통합 근무표" 시트를 ${ROSTER_AT}에 옮겨 적은 내용입니다. 수정은 시트에서 하고, 여기는 보기 전용입니다.</p>`;
 }
+
+/* ── 큐시트 파일 올리기: 한글(hwp)은 순서 줄로 바꾸고, 사진·PDF는 원본으로 붙인다(이 기기에만 저장) ── */
+async function hwpCells(buf){
+  const f=new Uint8Array(buf), dv=new DataView(buf), u16=o=>dv.getUint16(o,true), u32=o=>dv.getUint32(o,true);
+  if(f.length<512||u32(0)!==0xE011CFD0)throw new Error('한글(hwp) 파일이 아닙니다.');
+  const ss=1<<u16(0x1E), ms=1<<u16(0x20), nFat=u32(0x2C), dirStart=u32(0x30), cut=u32(0x38), miniFatStart=u32(0x3C), fat=[];
+  for(let i=0;i<Math.min(nFat,109);i++){const base=(u32(0x4C+4*i)+1)*ss;for(let j=0;j<ss/4;j++)fat.push(u32(base+4*j))}
+  const chain=(start,size)=>{const parts=[];let s=start,len=0,g=0;
+    while(s<0xFFFFFFF0&&(size<0||len<size)&&g++<200000){parts.push(f.subarray((s+1)*ss,(s+2)*ss));len+=ss;s=fat[s]}
+    const out=new Uint8Array(len);let o=0;parts.forEach(x=>{out.set(x,o);o+=x.length});return size>=0?out.subarray(0,size):out};
+  const dir=chain(dirStart,-1), ddv=new DataView(dir.buffer,dir.byteOffset,dir.byteLength), ents=[];
+  for(let o=0;o+128<=dir.length;o+=128){const nl=ddv.getUint16(o+0x40,true);if(nl<2)continue;
+    let name='';for(let i=0;i<nl-2;i+=2)name+=String.fromCharCode(ddv.getUint16(o+i,true));
+    ents.push({name,type:dir[o+0x42],start:ddv.getUint32(o+0x74,true),size:ddv.getUint32(o+0x78,true)})}
+  const root=ents.find(e=>e.type===5), fh=ents.find(e=>e.name==='FileHeader');
+  if(!root||!fh)throw new Error('한글(hwp) 파일 구조를 읽지 못했습니다.');
+  const mini=chain(root.start,root.size), mf=chain(miniFatStart,-1), mdv=new DataView(mf.buffer,mf.byteOffset,mf.byteLength);
+  const stream=e=>{if(e.size>=cut)return chain(e.start,e.size);
+    const out=new Uint8Array(e.size);let s=e.start,o=0,g=0;
+    while(s<0xFFFFFFF0&&o<e.size&&g++<200000){out.set(mini.subarray(s*ms,s*ms+Math.min(ms,e.size-o)),o);o+=ms;s=4*s+4<=mf.length?mdv.getUint32(4*s,true):0xFFFFFFFE}
+    return out};
+  const hdr=stream(fh); if(hdr[36]&2)throw new Error('암호가 걸린 파일은 읽을 수 없습니다.');
+  const comp=(hdr[36]&1)===1, cells=[]; let title='';
+  const secs=ents.filter(e=>/^Section\d+$/.test(e.name)).sort((a,b)=>parseInt(a.name.slice(7))-parseInt(b.name.slice(7)));
+  for(const e of secs){let d=stream(e);
+    if(comp){if(typeof DecompressionStream==='undefined')throw new Error('이 브라우저에서는 한글 파일을 풀 수 없습니다. 사진이나 PDF로 올려 주세요.');
+      /* 압축 뒤에 남는 바이트가 있으면 스트림이 오류를 내므로, 그 전까지 풀린 내용을 그대로 쓴다 */
+      const ds=new DecompressionStream('deflate-raw'), wr=ds.writable.getWriter(), rd=ds.readable.getReader(), ch=[]; let tot=0;
+      wr.write(d).catch(()=>{}); wr.close().catch(()=>{});
+      try{for(;;){const x=await rd.read();if(x.done)break;ch.push(x.value);tot+=x.value.length}}catch(err){if(!tot)throw new Error('한글 파일 압축을 풀지 못했습니다.')}
+      d=new Uint8Array(tot);let o2=0;ch.forEach(x=>{d.set(x,o2);o2+=x.length})}
+    const v=new DataView(d.buffer,d.byteOffset,d.byteLength); let p=0,cur=null;
+    while(p+4<=d.length){const h=v.getUint32(p,true);p+=4;const tag=h&0x3FF,lvl=(h>>>10)&0x3FF;let size=(h>>>20)&0xFFF;
+      if(size===0xFFF){size=v.getUint32(p,true);p+=4}
+      if(p+size>d.length)break;
+      if(tag===72&&size>=16){cur={col:v.getUint16(p+8,true),row:v.getUint16(p+10,true),cs:v.getUint16(p+12,true),rs:v.getUint16(p+14,true),lines:[]};cells.push(cur)}
+      else if(tag===67){let t='';for(let q=p;q+2<=p+size;){const ch=v.getUint16(q,true);
+          if(ch>=32){t+=String.fromCharCode(ch);q+=2}else if(ch===10){t+='\n';q+=2}else if(ch===0||ch===13||ch>=24){q+=2}else q+=16}
+        t=t.trim();if(t){if(lvl<=1){if(!title)title=t}else if(cur)cur.lines.push(t)}}
+      p+=size}}
+  return {title,cells};
+}
+function hwpRows(doc,startHM){
+  const norm=x=>x.replace(/\s+/g,''), C=doc.cells, i0=C.findIndex(c=>norm(c.lines.join(''))==='시간');
+  if(i0<0)throw new Error('큐시트 표(시간·순서)를 찾지 못했습니다.');
+  const hr=C[i0].row, tbl=[]; let adv=false;
+  for(let i=i0;i<C.length;i++){const c=C[i];if(c.row>hr)adv=true;else if(adv)break;tbl.push(c)}
+  const colOf={};
+  tbl.filter(c=>c.row===hr).forEach(c=>{const k=norm(c.lines.join(''));
+    const key=k==='시간'?'time':k==='순서'?'t':k==='담당'?'who':/세부사항|내용/.test(k)?'vid':/준비|무대/.test(k)?'note':/비고/.test(k)?'memo':'';
+    if(key)for(let x=c.col;x<c.col+Math.max(1,c.cs);x++)colOf[x]=key});
+  const map=new Map(), row=r=>{if(!map.has(r))map.set(r,{});return map.get(r)};
+  tbl.filter(c=>c.row>hr).forEach(c=>{const key=colOf[c.col];if(!key)return;const txt=c.lines.join('\n');
+    if(key==='time'&&c.rs>1){for(let r=c.row;r<c.row+c.rs;r++){const o=row(r);o.time=txt;o.span=c.rs;o.first=r===c.row}}
+    else{const o=row(c.row);o[key]=o[key]?o[key]+'\n'+txt:txt}});
+  const minOf=x=>{const m=/\(\s*(\d+)\s*[′'’`´m분]/.exec(x||'');return m?Number(m[1]):null};
+  const one=x=>/^(\S\s+)+\S$/.test(x)?x.replace(/\s+/g,''):x.replace(/[ \t]{2,}/g,' ');
+  const clean=x=>one((x||'').replace(/\(\s*\d+\s*[′'’`´][^)]*\)/g,'').replace(/\s*\n\s*/g,' ').trim());
+  const st=startHM.split(':').map(Number), st12=(st[0]*60+st[1])%720, out=[], pre=[];
+  [...map.keys()].sort((a,b)=>a-b).forEach(r=>{const o=map.get(r), time=o.time||'';
+    const tm=[...time.matchAll(/(\d{1,2})\s*[:：]\s*(\d{2})/g)].map(m=>Number(m[1])*60+Number(m[2]));
+    const whole=()=>{const m=minOf(time);return m!=null?m:tm.length>1?((tm[1]-tm[0])%720+720)%720:0};
+    const grp=(/\[([^\]]+)\]/.exec(time)||[])[1];
+    let min; if(o.span>1){min=minOf(o.t);if(min==null)min=o.first?whole():0}else min=whole();
+    const t=(o.span>1&&grp?'['+grp.trim()+'] ':'')+clean(o.t);
+    if(!t.trim()&&!o.who&&!o.vid&&!o.note)return;
+    const item={t:(t.trim()||'(제목 없음)').slice(0,60),min:min>0&&min<600?min:0,who:(o.who||'').split('\n').map(x=>one(x.trim())).filter(Boolean).join(', ').slice(0,80),vid:(o.vid||'').slice(0,400),note:[o.note,o.memo].filter(Boolean).join('\n').split('\n').map(x=>one(x.trim())).join('\n').slice(0,400)};
+    if(tm.length&&!out.length){const diff=((st12-tm[0]%720)%720+720)%720;
+      if(diff>0&&diff<=240){pre.push(item.t+' ('+time.replace(/\s*\n\s*/g,' ').trim()+')');return}}
+    out.push(item)});
+  if(pre.length&&out.length)out[0].note=[out[0].note,'앞 순서: '+pre.join(', ')].filter(Boolean).join('\n').slice(0,400);
+  return out;
+}
+let cuePend=null, cueImg=false, cueDelArm=false; const att={};
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('crewboard',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const idbTx=fn=>idb().then(d=>new Promise((res,rej)=>{const tx=d.transaction('files','readwrite');fn(tx.objectStore('files'));tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)}));
+function attSet(sid,o){if(att[sid])URL.revokeObjectURL(att[sid].url);if(o&&o.blob)att[sid]={name:String(o.name||''),type:String(o.type||''),url:URL.createObjectURL(o.blob)};else delete att[sid]}
+async function attLoad(){try{const d=await idb();await new Promise((res,rej)=>{const rq=d.transaction('files').objectStore('files').openCursor();
+    rq.onsuccess=()=>{const cu=rq.result;if(cu){attSet(String(cu.key),cu.value);cu.continue()}else res()};rq.onerror=()=>rej(rq.error)});render()}catch(e){}}
+async function cueFile(file){
+  const s=sessions.find(x=>x.id===cueSid); if(!file||!s)return;
+  const nm=file.name||'', isImg=/^image\//.test(file.type), isPdf=file.type==='application/pdf'||/\.pdf$/i.test(nm);
+  try{
+    if(/\.hwp$/i.test(nm)){const doc=await hwpCells(await file.arrayBuffer()), rows=hwpRows(doc,hm(s.start));
+      if(!rows.length)throw new Error('큐시트에서 순서를 찾지 못했습니다.');
+      cuePend={sid:s.id,rows,name:nm}; if(cueRows(s.id).length)render(); else cueApply()}
+    else if(isImg||isPdf){if(file.size>25*1048576)throw new Error('25MB보다 큰 파일은 붙일 수 없습니다.');
+      const o={name:nm,type:isPdf?'application/pdf':file.type,blob:file};
+      await idbTx(st=>st.put(o,s.id));attSet(s.id,o);cueImg=isImg;toast('원본을 붙였습니다. 이 기기에만 저장됩니다.');render()}
+    else if(/\.hwpx$/i.test(nm))throw new Error('hwpx 파일은 아직 읽지 못합니다. hwp, 사진, PDF로 올려 주세요.');
+    else throw new Error('hwp, 사진, PDF 파일만 올릴 수 있습니다.');
+  }catch(e){toast(e&&e.message?e.message:'파일을 읽지 못했습니다.')}
+}
+function cueApply(){if(!cuePend)return;const q=cuePend;cuePend=null;cueSid=q.sid;cueOpen=-1;cueEdit=-1;
+  put('cue',q.sid,{rows:q.rows,src:q.name,at:Date.now()});toast('순서 '+q.rows.length+'개를 넣었습니다. 시간과 내용을 확인해 주세요.')}
 
 /* ── 화면: 큐시트 (예배별 순서. 줄을 누르면 상세가 펼쳐진다) ── */
 let cueSid='', cueOpen=-1, cueEdit=-1;
@@ -606,14 +706,25 @@ function vCue(){
     return `<div class="cue${live?' now':''}"><button class="cuehd" data-act="cueopen" data-i="${i}" aria-expanded="${open}"><span class="no mono">${hm(new Date(st))}</span><span class="ti">${esc(r.t||'')}${r.who?`<small>${esc(r.who)}</small>`:''}</span><span class="tm mono">${m?m+'분':''}</span></button>${open?`<div class="cuebd"><dl><dt>담당</dt><dd>${dd(r.who)}</dd><dt>세부사항</dt><dd>${dd(r.vid)}</dd><dt>준비</dt><dd>${dd(r.note)}</dd></dl>
       <div class="cueact"><button data-act="cueedit" data-i="${i}">수정</button><button data-act="cuemove" data-i="${i}" data-v="-1"${i===0?' disabled':''}>위로</button><button data-act="cuemove" data-i="${i}" data-v="1"${i===rows.length-1?' disabled':''}>아래로</button></div></div>`:''}</div>`}).join('');
   const add=cueEdit===rows.length?cueForm(null,rows.length):`<div class="cueact"><button class="cueadd" data-act="cuenew">＋ 순서 추가</button>${rows.length?'':'<button class="cueadd" data-act="cuetpl">기본 틀 넣기</button>'}</div>`;
+  const fa=att[s.id], faImg=fa&&/^image\//.test(fa.type), pend=cuePend&&cuePend.sid===s.id;
+  const up=`<div class="cueact"><label class="cueadd cuefile">＋ 큐시트 파일 올리기<input type="file" id="cueFile" accept=".hwp,.pdf,image/*,application/pdf" hidden></label>${fa?(faImg?`<button class="cueadd" data-act="cueimg">${cueImg?'원본 접기':'원본 보기'}</button>`:`<a class="cueadd" href="${fa.url}" target="_blank" rel="noopener">원본 PDF 열기</a>`)+`<button class="cueadd" data-act="cueattdel">${cueDelArm?'한 번 더 누르면 삭제':'원본 삭제'}</button>`:''}</div>
+  <p class="note">한글(hwp) 파일은 순서 줄로 바꿔 넣고, 사진·PDF는 원본으로 붙입니다. 붙인 원본은 이 기기에만 저장됩니다.</p>
+  ${pend?`<div class="cuepend"><b>"${esc(cuePend.name)}"에서 순서 ${cuePend.rows.length}개를 읽었습니다.</b><span>지금 있는 큐시트를 이 내용으로 바꿉니다.</span><div class="cueact"><button class="pri" data-act="cueapply">바꾸기</button><button data-act="cuedrop">취소</button></div></div>`:''}
+  ${faImg&&cueImg?`<img class="cueimg" src="${fa.url}" alt="큐시트 원본 ${esc(fa.name)}">`:''}`;
   return `${weekBar()}<select class="cuesel" data-cue="1" aria-label="예배 선택">${opts}</select>
+  ${up}
   ${rows.length?'':'<p class="note">아직 큐시트가 없습니다. 순서를 추가하거나 기본 틀을 넣고 고쳐 쓰세요.</p>'}
   <div class="cues">${list}${add}</div>`;
 }
 function cuePut(rows){put('cue',cueSid,rows.length?{rows,at:Date.now()}:null)}
 function cueAct(a,b){
   const rows=cueRows(cueSid).map(r=>({...r})), i=Number(b.dataset.i);
-  if(a==='cueopen'){cueOpen=cueOpen===i?-1:i;cueEdit=-1;render()}
+  if(a!=='cueattdel')cueDelArm=false;
+  if(a==='cueimg'){cueImg=!cueImg;render()}
+  else if(a==='cueattdel'){if(!cueDelArm){cueDelArm=true;render()}else{cueDelArm=false;const sid=cueSid;idbTx(st=>st.delete(sid)).catch(()=>{}).then(()=>{attSet(sid,null);render()})}}
+  else if(a==='cueapply'){cueApply()}
+  else if(a==='cuedrop'){cuePend=null;render()}
+  else if(a==='cueopen'){cueOpen=cueOpen===i?-1:i;cueEdit=-1;render()}
   else if(a==='cueedit'){cueEdit=i;render()}
   else if(a==='cuenew'){cueEdit=rows.length;cueOpen=-1;render()}
   else if(a==='cuecancel'){cueEdit=-1;render()}
@@ -717,13 +828,14 @@ document.getElementById('view').addEventListener('click',e=>{
   if(a==='mat'){const k=b.dataset.k;put('mat',sid+'_'+k,{s:(matS(sid,k)+1)%4,at:Date.now()})}
   else if(a==='chk'){const k=b.dataset.k;put('chk',sid+'_'+k,chkDone(sid,k)?null:{done:true,at:Date.now()})}
   else if(a.indexOf('cue')===0)cueAct(a,b);
+  else if(a==='mref'){b.disabled=true;if(mcpNs){mcpNs.callTool('Google Calendar','list_events',calInput()).then(r=>{applyCal(r);toast('캘린더를 다시 불러왔습니다.')}).catch(e=>{calErr(e);toast('캘린더를 불러오지 못했습니다.')})}else{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString())}}
   else if(a==='mday'){mSel=b.dataset.d;render()}
   else if(a==='mon'){mOff=Math.max(-1,Math.min(3,mOff+Number(b.dataset.v)));mSel='';render()}
   else if(a==='day'){day=b.dataset.d;render()}
   else if(a==='wk'){wk=Math.max(0,Math.min(1,wk+Number(b.dataset.v)));render()}
   else if(a==='cal'&&mcpNs){b.disabled=true;mcpNs.callTool('Google Calendar','list_events',calInput()).then(applyCal).catch(calErr)}
 });
-document.getElementById('view').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.cue){cueSid=t.value;cueOpen=-1;cueEdit=-1;render();return}if(t.dataset&&t.dataset.own){const id=t.dataset.own,o=owners(id).slice();o[Number(t.dataset.oi)||0]=t.value;const n=o.map(x=>x||'').filter(Boolean);put('own',id,n.length?{n,at:Date.now()}:null)}});
+document.getElementById('view').addEventListener('change',e=>{const t=e.target;if(t.id==='cueFile'){const fl=t.files&&t.files[0];t.value='';cueFile(fl);return}if(t.dataset&&t.dataset.cue){cueSid=t.value;cueOpen=-1;cueEdit=-1;render();return}if(t.dataset&&t.dataset.own){const id=t.dataset.own,o=owners(id).slice();o[Number(t.dataset.oi)||0]=t.value;const n=o.map(x=>x||'').filter(Boolean);put('own',id,n.length?{n,at:Date.now()}:null)}});
 document.getElementById('view').addEventListener('focusout',()=>setTimeout(()=>{if(dirty)render()},0));
 window.addEventListener('hashchange',render);
 
@@ -731,5 +843,6 @@ build();render();tick();setInterval(tick,1000);
 setInterval(()=>{build();if(!document.activeElement||document.activeElement===document.body)render()},60000);
 connect();
 connectCal();
+attLoad();
 </script>
 </body></html>
