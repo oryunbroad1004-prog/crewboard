@@ -429,12 +429,12 @@ function rowX(x){
 
 /* ── 화면: 주간 체크리스트 ── */
 function vCheck(){
-  const w=weekDays(), ws=sessions.filter(s=>w.some(d=>ymd(d)===ymd(s.start)));
+  const td=ymd(new Date()), w=weekDays().filter(d=>ymd(d)>=td), ws=sessions.filter(s=>w.some(d=>ymd(d)===ymd(s.start)));
   const total=ws.reduce((a,s)=>a+chks(s).length,0), done=ws.reduce((a,s)=>a+chks(s).filter(c=>chkDone(s.id,c.k)).length,0);
   const body=w.map(d=>{const ds=ws.filter(s=>ymd(s.start)===ymd(d)); if(!ds.length)return '';
     return `<p class="cday">${md(d)}</p>`+ds.map(s=>`<div class="crow${ended(s)?' past':''}"><span class="t mono">${hm(s.start)}</span><span class="nm">${esc(s.name)}${s.video?ownSel(s):''}</span><span class="tg">${chks(s).map(c=>`<button class="tog" data-act="chk" data-sid="${s.id}" data-k="${c.k}" aria-pressed="${chkDone(s.id,c.k)}">${c.name}</button>`).join('')}</span></div>`).join('')}).join('');
-  return `${weekBar()}<div><p class="note" style="margin-bottom:4px">이번 주 준비 ${done}/${total} 완료 · 한 주가 지나면 새 주 체크리스트로 넘어갑니다</p><div class="prog"><i style="width:${total?Math.round(done/total*100):0}%"></i></div></div>
-  <div style="display:flex;flex-direction:column;gap:5px">${body}</div>`;
+  return `${weekBar()}<div><p class="note" style="margin-bottom:4px">남은 준비 ${done}/${total} 완료 · 지난 날짜는 목록에서 빠집니다</p><div class="prog"><i style="width:${total?Math.round(done/total*100):0}%"></i></div></div>
+  <div style="display:flex;flex-direction:column;gap:5px">${body||'<p class="clear">이번 주에 남은 예배가 없습니다.</p>'}</div>`;
 }
 
 /* ── 화면: 근무표 (시트 방식, 보기 전용) ── */
