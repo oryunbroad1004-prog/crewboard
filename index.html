@@ -147,6 +147,28 @@ details.more[open] summary{margin-bottom:4px}
 .crow .tg{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .own{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);margin-left:8px;font-weight:400}
 .own select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:3px 4px;font:inherit;font-size:13px}
+.cuesel{width:100%;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:9px 8px;font:inherit;font-size:15px;font-weight:600}
+.cues{display:flex;flex-direction:column;gap:5px}
+.cue{background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.cue.now{border-color:var(--pgm)} .cue.now .no{background:var(--pgm);color:#fff}
+.cuehd{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:stretch;width:100%;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit}
+.cuehd .no{display:grid;place-items:center;background:var(--panel2);border-right:1px solid var(--line);font-size:17px;font-weight:700}
+.cuehd .ti{padding:13px 10px;font-size:18px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.cuehd .ti small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:2px}
+.cuehd .tm{padding:8px 10px;display:flex;align-items:center;font-size:13px;font-weight:500;color:var(--muted)}
+.cuehd .tm small{font-size:11px;font-weight:500;color:var(--muted)}
+.cuebd{border-top:1px solid var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+.cuebd dl{margin:0;display:grid;grid-template-columns:72px minmax(0,1fr);gap:6px 10px;font-size:14px}
+.cuebd dt{color:var(--muted)} .cuebd dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cueact{display:flex;flex-wrap:wrap;gap:6px}
+.cueact button,.cueadd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:7px 12px;font-size:13px;color:var(--fg)}
+.cueact .pri{background:var(--pvw);border-color:var(--pvw);color:var(--on);font-weight:600}
+.cueact .del{margin-left:auto;color:var(--pgm)}
+.cuef{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:6px;padding:10px 12px}
+.cuef label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.cuef .full{grid-column:1/-1}
+.cuef input,.cuef textarea{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:8px;font:inherit;font-size:16px;width:100%;box-sizing:border-box}
+.cuef textarea{min-height:60px;resize:vertical}
 .tog{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:5px 0;font-size:12px;color:var(--muted)}
 .tog[aria-pressed="true"]{background:var(--pvw);border-color:var(--pvw);color:var(--on);font-weight:600}
 
@@ -179,7 +201,7 @@ td.sum{font-weight:700}
 <div class="cd" id="cd" hidden role="timer"><small id="cdName"></small><b id="cdNum"></b><span>화면을 누르면 닫힙니다</span></div>
 <div class="live" id="live" hidden><div class="wrap"><b id="liveText"></b><button id="liveOff">확인</button></div></div>
 <nav class="tabs"><div class="wrap">
-  <a href="#week">일정</a><a href="#check">체크리스트</a><a href="#roster">근무표</a>
+  <a href="#week">일정</a><a href="#check">체크리스트</a><a href="#cue">큐시트</a><a href="#roster">근무표</a>
 </div></nav>
 <main class="wrap" id="view"></main>
 <div class="toast" id="toast" hidden></div>
@@ -304,7 +326,7 @@ function connectCal(){
 }
 
 /* ── 저장: 팀 공유(db) 우선, 없으면 이 기기에만 ── */
-const S={mat:{},chk:{},end:{},own:{}}, COLS=['mat','chk','end','own'];
+const S={mat:{},chk:{},end:{},own:{},cue:{}}, COLS=['mat','chk','end','own','cue'];
 let mode='wait', db=null;
 const LS='crewboard.state';
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
@@ -409,11 +431,70 @@ function vRoster(){
   <p class="note">"영상팀 통합 근무표" 시트를 12/16에 옮겨 적은 내용입니다. 수정은 시트에서 하고, 여기는 보기 전용입니다.</p>`;
 }
 
-const VIEWS={week:vWeek,check:vCheck,roster:vRoster};
+/* ── 화면: 큐시트 (예배별 순서. 줄을 누르면 상세가 펼쳐진다) ── */
+let cueSid='', cueOpen=-1, cueEdit=-1;
+const CUE_TPL=['찬양','기도','성경봉독','찬양대','설교','봉헌·광고','축도'];
+/* 나스 "#예배부/큐시트"의 큐시트를 옮겨 적은 것. 화면에서 고치면 고친 내용이 우선한다. */
+const CUE_FILE={
+ '2026-12-18_fri':{src:'2026.12.18 - 금요기도회 큐시트(온가족암송수료식)',at:'12/18 19:10',rows:[
+  {t:'찬양',min:30,who:'헤세드',vid:'',note:''},
+  {t:'영상',min:2,who:'영상팀',vid:'1. 2027 주만나 큐티 & 가정예배 캠페인 홍보영상\n2. 지저스 캐스팅 홍보영상\n3. 더라이트 홍보영상\n4. 성탄축제 홍보영상',note:'암전'},
+  {t:'[온가족 암송 수료식] 사회',min:1,who:'이성현 목사',vid:'사회자 멘트',note:'무선 핸드 마이크'},
+  {t:'[온가족 암송 수료식] 암송',min:3,who:'암송자',vid:'12구절 암송\n암송 후 담임목사님 등단',note:'암송자 마이크(6개)\n콰이어 마이크'},
+  {t:'[온가족 암송 수료식] 수료증 수여',min:3,who:'담임목사님',vid:'장년 대표 2명(1·2년차), 학생 대표 2명(1·2년차)\n이름은 원본 큐시트 확인',note:'무선 핸드 마이크'},
+  {t:'[온가족 암송 수료식] 축복',min:2,who:'담임목사님',vid:'',note:''},
+  {t:'성경봉독',min:1,who:'담임목사님',vid:'',note:''},
+  {t:'말씀',min:60,who:'박상모 목사',vid:'',note:''},
+  {t:'기도회',min:0,who:'박상모 목사',vid:'',note:'기도의 용사 6명 (이름은 원본 큐시트 확인)'}]}};
+const cueRows=sid=>{const d=S.cue[sid];return d&&Array.isArray(d.rows)?d.rows:(CUE_FILE[sid]?CUE_FILE[sid].rows:[])};
+const cueMin=r=>{const n=Number(r&&r.min);return n>0&&n<600?n:0};
+function cueForm(r,i){r=r||{};
+  return `<div class="cue"><div class="cuef">
+  <label>순서 이름<input id="cf_t" maxlength="60" value="${esc(r.t||'')}"></label>
+  <label>시간(분)<input id="cf_min" type="number" inputmode="numeric" min="0" max="599" value="${cueMin(r)||''}"></label>
+  <label class="full">담당<input id="cf_who" maxlength="80" value="${esc(r.who||'')}"></label>
+  <label class="full">세부사항<textarea id="cf_vid" maxlength="400">${esc(r.vid||'')}</textarea></label>
+  <label class="full">준비<textarea id="cf_note" maxlength="400">${esc(r.note||'')}</textarea></label>
+  <div class="cueact full"><button class="pri" data-act="cuesave" data-i="${i}">저장</button><button data-act="cuecancel">취소</button>${r.t!==undefined?`<button class="del" data-act="cuedel" data-i="${i}">이 순서 삭제</button>`:''}</div></div></div>`}
+function vCue(){
+  const w=weekDays(), ws=sessions.filter(s=>w.some(d=>ymd(d)===ymd(s.start)));
+  if(!ws.some(s=>s.id===cueSid)){const n=ws.find(s=>!ended(s))||ws[0];cueSid=n?n.id:'';cueOpen=-1;cueEdit=-1}
+  const s=ws.find(x=>x.id===cueSid); if(!s)return `${weekBar()}<p class="clear">이 주에는 예배가 없습니다.</p>`;
+  const rows=cueRows(s.id), now=Date.now(), total=rows.reduce((a,r)=>a+cueMin(r),0); let t=s.start.getTime();
+  const opts=ws.map(x=>`<option value="${x.id}"${x.id===s.id?' selected':''}>${md(x.start)} ${hm(x.start)} · ${esc(x.name)}</option>`).join('');
+  const dd=v=>v?esc(v):'<span style="color:var(--muted)">없음</span>';
+  const list=rows.map((r,i)=>{const st=t, m=cueMin(r); t+=m*60000;
+    if(cueEdit===i)return cueForm(r,i);
+    const open=cueOpen===i, live=m>0&&now>=st&&now<t&&!S.end[s.id];
+    return `<div class="cue${live?' now':''}"><button class="cuehd" data-act="cueopen" data-i="${i}" aria-expanded="${open}"><span class="no mono">${hm(new Date(st))}</span><span class="ti">${esc(r.t||'')}${r.who?`<small>${esc(r.who)}</small>`:''}</span><span class="tm mono">${m?m+'분':''}</span></button>${open?`<div class="cuebd"><dl><dt>담당</dt><dd>${dd(r.who)}</dd><dt>세부사항</dt><dd>${dd(r.vid)}</dd><dt>준비</dt><dd>${dd(r.note)}</dd></dl>
+      <div class="cueact"><button data-act="cueedit" data-i="${i}">수정</button><button data-act="cuemove" data-i="${i}" data-v="-1"${i===0?' disabled':''}>위로</button><button data-act="cuemove" data-i="${i}" data-v="1"${i===rows.length-1?' disabled':''}>아래로</button></div></div>`:''}</div>`}).join('');
+  const add=cueEdit===rows.length?cueForm(null,rows.length):`<div class="cueact"><button class="cueadd" data-act="cuenew">＋ 순서 추가</button>${rows.length?'':'<button class="cueadd" data-act="cuetpl">기본 틀 넣기</button>'}</div>`;
+  return `${weekBar()}<select class="cuesel" data-cue="1" aria-label="예배 선택">${opts}</select>
+  <p class="note">${rows.length?`순서 ${rows.length}개 · 합계 ${total}분 · 끝나는 시각 ${hm(new Date(t))} · 줄을 누르면 상세가 펼쳐집니다${!S.cue[s.id]&&CUE_FILE[s.id]?` · 나스 큐시트 "${esc(CUE_FILE[s.id].src)}"를 ${CUE_FILE[s.id].at}에 옮겨 적었습니다`:''}`:'아직 큐시트가 없습니다. 순서를 추가하거나 기본 틀을 넣고 고쳐 쓰세요.'}</p>
+  <div class="cues">${list}${add}</div>`;
+}
+function cuePut(rows){put('cue',cueSid,rows.length?{rows,at:Date.now()}:null)}
+function cueAct(a,b){
+  const rows=cueRows(cueSid).map(r=>({...r})), i=Number(b.dataset.i);
+  if(a==='cueopen'){cueOpen=cueOpen===i?-1:i;cueEdit=-1;render()}
+  else if(a==='cueedit'){cueEdit=i;render()}
+  else if(a==='cuenew'){cueEdit=rows.length;cueOpen=-1;render()}
+  else if(a==='cuecancel'){cueEdit=-1;render()}
+  else if(a==='cuetpl'){cuePut(CUE_TPL.map(t=>({t,min:0,who:'',vid:'',note:''})))}
+  else if(a==='cuesave'){const g=id=>document.getElementById(id).value.trim(), t=g('cf_t');
+    if(!t){toast('순서 이름을 적어 주세요.');return}
+    rows[i]={t,min:cueMin({min:g('cf_min')}),who:g('cf_who'),vid:g('cf_vid'),note:g('cf_note')};cueEdit=-1;cueOpen=i;cuePut(rows)}
+  else if(a==='cuedel'){rows.splice(i,1);cueEdit=-1;cueOpen=-1;cuePut(rows)}
+  else if(a==='cuemove'){const j=i+Number(b.dataset.v);if(j<0||j>=rows.length)return;[rows[i],rows[j]]=[rows[j],rows[i]];cueOpen=j;cuePut(rows)}
+}
+
+const VIEWS={week:vWeek,check:vCheck,cue:vCue,roster:vRoster};
 const SYNC={wait:'연결 중',shared:'팀 공유 중',local:'이 기기에만 저장',ro:'보기 전용'};
+let dirty=false;
 function render(){
   const h=(location.hash||'').slice(1), v=VIEWS[h]?h:'week';
   document.querySelectorAll('.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  const ae=document.activeElement; if(ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&ae.closest('#view')){dirty=true;return} dirty=false;
   const open=!!document.querySelector('details.more[open]');
   document.getElementById('view').innerHTML=VIEWS[v]();
   const dm=document.querySelector('details.more'); if(dm&&open)dm.open=true;
@@ -478,11 +559,13 @@ document.getElementById('view').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,sid=b.dataset.sid;
   if(a==='mat'){const k=b.dataset.k;put('mat',sid+'_'+k,{s:(matS(sid,k)+1)%4,at:Date.now()})}
   else if(a==='chk'){const k=b.dataset.k;put('chk',sid+'_'+k,chkDone(sid,k)?null:{done:true,at:Date.now()})}
+  else if(a.indexOf('cue')===0)cueAct(a,b);
   else if(a==='day'){day=b.dataset.d;render()}
   else if(a==='wk'){wk=Math.max(0,Math.min(1,wk+Number(b.dataset.v)));render()}
   else if(a==='cal'&&mcpNs){b.disabled=true;mcpNs.callTool('Google Calendar','list_events',calInput()).then(applyCal).catch(calErr)}
 });
-document.getElementById('view').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.own)put('own',t.dataset.own,t.value?{n:t.value,at:Date.now()}:null)});
+document.getElementById('view').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.cue){cueSid=t.value;cueOpen=-1;cueEdit=-1;render();return}if(t.dataset&&t.dataset.own)put('own',t.dataset.own,t.value?{n:t.value,at:Date.now()}:null)});
+document.getElementById('view').addEventListener('focusout',()=>setTimeout(()=>{if(dirty)render()},0));
 window.addEventListener('hashchange',render);
 
 build();render();tick();setInterval(tick,1000);
