@@ -178,6 +178,12 @@ details.more[open] summary{margin-bottom:4px}
 .cueact button,.cueadd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:7px 12px;font-size:13px;color:var(--fg)}
 .cueact .pri{background:var(--pvw);border-color:var(--pvw);color:var(--on);font-weight:600}
 .cueact .del{margin-left:auto;color:var(--pgm)}
+.serm{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--stby);border-radius:0 4px 4px 0}
+.serm dl{margin:0;display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 10px;font-size:14px;min-width:0;flex:1}
+.serm dt{color:var(--muted)} .serm dd{margin:0;overflow-wrap:anywhere} .serm dd.big{font-size:18px;font-weight:700;line-height:1.3}
+.serm>.cuef{flex:1}
+.sermline{margin:0;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:14px} .sermline b{color:var(--stby);font-weight:600} .sermline span{color:var(--muted)}
+.cuetitle{margin:2px 0 0;font-size:19px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 .cuefile,a.cueadd{display:inline-flex;align-items:center;cursor:pointer;text-decoration:none}
 .cuepend{display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:var(--panel);border-left:3px solid var(--stby);border-radius:0 4px 4px 0;font-size:14px}
 .cuepend span{color:var(--muted);font-size:13px}
@@ -518,6 +524,7 @@ function rowS(s){
   const u='wait', ck=chks(s), done=ck.filter(c=>chkDone(s.id,c.k)).length;
   return `<div class="row${ended(s)?' past':''}"><div class="tc mono">${hm(s.start)}</div><div class="body">
   <div class="head"><h3>${esc(s.name)}</h3>${s.video?'<span class="tag sh">영상</span>'+ownSel(s):''}</div>
+  ${(x=>x.t||x.v?`<p class="sermline">${x.t?`<b>${esc(x.t)}</b>`:''}${x.v?`<span>${esc(x.v)}</span>`:''}</p>`:'')(sermon(s.id))}
   <div class="mats">${mats(s).map(m=>{const v=matS(s.id,m.k);
     return `<button class="mat" data-act="mat" data-sid="${s.id}" data-k="${m.k}" data-s="${v}" data-u="${u}"><span class="n">${m.name}</span><span class="s">${MSTAT[v]}</span></button>`}).join('')}</div></div></div>`;
 }
@@ -663,7 +670,7 @@ async function cueFile(file){
   try{
     if(/\.hwp$/i.test(nm)){const doc=await hwpCells(await file.arrayBuffer()), rows=hwpRows(doc,hm(s.start));
       if(!rows.length)throw new Error('큐시트에서 순서를 찾지 못했습니다.');
-      cuePend={sid:s.id,rows,name:nm}; if(cueRows(s.id).length)render(); else cueApply()}
+      cuePend={sid:s.id,rows,name:nm,title:(doc.title||'').replace(/\s+/g,' ').slice(0,120)}; if(cueRows(s.id).length)render(); else cueApply()}
     else if(isImg||isPdf){if(file.size>25*1048576)throw new Error('25MB보다 큰 파일은 붙일 수 없습니다.');
       const o={name:nm,type:isPdf?'application/pdf':file.type,blob:file};
       await idbTx(st=>st.put(o,s.id));attSet(s.id,o);cueImg=isImg;toast('원본을 붙였습니다. 이 기기에만 저장됩니다.');render()}
@@ -672,14 +679,14 @@ async function cueFile(file){
   }catch(e){toast(e&&e.message?e.message:'파일을 읽지 못했습니다.')}
 }
 function cueApply(){if(!cuePend)return;const q=cuePend;cuePend=null;cueSid=q.sid;cueOpen=-1;cueEdit=-1;
-  put('cue',q.sid,{rows:q.rows,src:q.name,at:Date.now()});toast('순서 '+q.rows.length+'개를 넣었습니다. 시간과 내용을 확인해 주세요.')}
+  put('cue',q.sid,{rows:q.rows,src:q.name,title:q.title||'',at:Date.now()});toast('순서 '+q.rows.length+'개를 넣었습니다. 시간과 내용을 확인해 주세요.')}
 
 /* ── 화면: 큐시트 (예배별 순서. 줄을 누르면 상세가 펼쳐진다) ── */
 let cueSid='', cueOpen=-1, cueEdit=-1;
 const CUE_TPL=['찬양','기도','성경봉독','찬양대','설교','봉헌·광고','축도'];
 /* 나스 "#예배부/큐시트"의 큐시트를 옮겨 적은 것. 화면에서 고치면 고친 내용이 우선한다. */
 const CUE_FILE={
- '2026-12-18_fri':{src:'2026.12.18 - 금요기도회 큐시트(온가족암송수료식)',at:'12/18 19:10',rows:[
+ '2026-12-18_fri':{src:'2026.12.18 - 금요기도회 큐시트(온가족암송수료식)',title:'2026/12/18 금요기도회 (온가족 암송 수료식)',at:'12/18 19:10',rows:[
   {t:'찬양',min:30,who:'헤세드',vid:'',note:''},
   {t:'영상',min:2,who:'영상팀',vid:'1. 2027 주만나 큐티 & 가정예배 캠페인 홍보영상\n2. 지저스 캐스팅 홍보영상\n3. 더라이트 홍보영상\n4. 성탄축제 홍보영상',note:'암전'},
   {t:'[온가족 암송 수료식] 사회',min:1,who:'이성현 목사',vid:'사회자 멘트',note:'무선 핸드 마이크'},
@@ -689,7 +696,7 @@ const CUE_FILE={
   {t:'성경봉독',min:1,who:'담임목사님',vid:'',note:''},
   {t:'말씀',min:60,who:'박상모 목사',vid:'',note:''},
   {t:'기도회',min:0,who:'박상모 목사',vid:'',note:'기도의 용사 6명 (이름은 원본 큐시트 확인)'}]},
- '2026-12-25_xmas2':{src:'2026.12.25.성탄예배- 2부예배(10시) 기준',at:'12/18 19:30',rows:[
+ '2026-12-25_xmas2':{src:'2026.12.25.성탄예배- 2부예배(10시) 기준',title:'성탄예배 Cue-Sheet - 2026년 12월 25일 2부',at:'12/18 19:30',rows:[
   {t:'경배와 찬양',min:14,who:'각 찬양팀',vid:'',note:'전원 등장\n예배 전(9:50~): 영상·음향·조명 셋팅 완료, 찬양팀 세션·싱어 준비 완료, 기도 분위기 연출, 15분 전에 리허설 마침'},
   {t:'콰이어 찬양',min:5,who:'부별 콰이어',vid:'1부 (5′30″) 사랑의 왕 · 그레이스\n2부 (4′40″) 임마누엘 예수 그리스도 · 홀리\n3부 (3′40″) 할렐루야 · 미션\n4부 (3′50″) The Little Light of Mine · 램넌트',note:'콰이어 찬양 분위기 연출'},
   {t:'영상 뉴스',min:4,who:'영상팀',vid:'1. 2026 송구영신예배 안내\n2. 예배 에티켓 안내\n3. 새해 첫 결심! 주만나 큐티&가정예배 캠페인',note:'암전'},
@@ -700,7 +707,7 @@ const CUE_FILE={
   {t:'기도',min:3,who:'담임목사님',vid:'말씀 적용 기도',note:'조명 적절히\n찬양팀 반주&기도'},
   {t:'축도',min:1,who:'담임목사님',vid:'',note:'퇴장'},
   {t:'퇴장',min:0,who:'각 찬양팀',vid:'찬양팀 엔딩 찬양',note:'찬양팀 등장'}]},
- '2026-12-25_xfest':{src:'2026 성탄축제 큐시트 (261215 ver.)',at:'12/18 19:30',rows:[
+ '2026-12-25_xfest':{src:'2026 성탄축제 큐시트 (261215 ver.)',title:'2026.12.25.금 성탄축제 큐시트',at:'12/18 19:30',rows:[
   {t:'성탄축제 영상',min:1,who:'',vid:'영상 (40초)\n중국어 예배부 다음세대 등단',note:'조명 어둡게\n리허설 16:30~18:50 (사회자 → 부서별 → 선교국 → 칸타타팀), 무대 정비 18:50~19:09'},
   {t:'중국어 예배부 다음세대',min:4,who:'',vid:'',note:'음악 파일'},
   {t:'꿈미선교단',min:5,who:'',vid:'1. 난 깜짝 놀랐지\n2. 앗 뜨거워',note:'음악 파일'},
@@ -719,7 +726,7 @@ const CUE_FILE={
   {t:'사회자',min:2,who:'',vid:'고학년 퇴장',note:'무선 2 · 어둡게, 핀조명'},
   {t:'담임목사님 격려메시지/기도',min:3,who:'담임목사님',vid:'',note:'무선 1 · 무대조명'},
   {t:'마무리',min:1,who:'',vid:'무대 정리, 퇴장 안내',note:'어둡게'}]},
- '2026-12-25_fri':{src:'2026.12.25 - 금요기도회 큐시트(성탄전야제&성탄칸타타)',at:'12/18 19:30',rows:[
+ '2026-12-25_fri':{src:'2026.12.25 - 금요기도회 큐시트(성탄전야제&성탄칸타타)',title:'2026/12/25 금요기도회 (교육국 성탄전야제&성탄칸타타)',at:'12/18 19:30',rows:[
   {t:'찬양',min:30,who:'브릿지 워십',vid:'',note:'앞 순서: 성탄전야제 19:10~20:15 (교육국·선교국)'},
   {t:'영상',min:1,who:'영상팀',vid:'1. 지저스 캐스팅 홍보영상',note:'암전\n영상 송출 시 공연팀 등단'},
   {t:'성탄공연',min:20,who:'교육국 · 선교국',vid:'1. 베트남어예배부 (고요한 밤에) (6′)\n2. 꿈미선교단 (난 깜짝 놀랐지, 앗 뜨거워) (6′)\n3. JPT (So be it, All hail) (8′)',note:'MR, 조명'},
@@ -728,7 +735,7 @@ const CUE_FILE={
   {t:'영상',min:1,who:'영상팀',vid:'1. 주만나큐티 & 가정예배 캠페인 영상\n영상 송출 시 담임목사님 등단',note:'암전\n영상 송출 시 콰이어 하단'},
   {t:'말씀',min:30,who:'담임목사님',vid:'',note:''},
   {t:'기도회',min:0,who:'담임목사님',vid:'',note:'기도의 용사 6명 (이름은 원본 큐시트 확인)'}]},
- '2027-01-05_simu':{src:'2027 시무식 큐시트',at:'12/18 19:30',rows:[
+ '2027-01-05_simu':{src:'2027 시무식 큐시트',title:'2027/1/5 시무식',at:'12/18 19:30',rows:[
   {t:'찬양',min:10,who:'다니엘워십',vid:'인도: 김영글 목사',note:'마지막 찬양 후 통성기도 시 담임목사님 등단'},
   {t:'설교',min:10,who:'담임목사님',vid:'',note:'마이크 1'},
   {t:'신년사',min:10,who:'설립목사님',vid:'신년 교직원 격려 메시지',note:'마이크 1'},
@@ -751,27 +758,42 @@ function vCue(){
   const rows=cueRows(s.id), now=Date.now(), total=rows.reduce((a,r)=>a+cueMin(r),0); let t=s.start.getTime();
   const opts=ws.map(x=>`<option value="${x.id}"${x.id===s.id?' selected':''}>${md(x.start)} ${hm(x.start)} · ${esc(x.name)}</option>`).join('');
   const dd=v=>v?esc(v):'<span style="color:var(--muted)">없음</span>';
+  const smT=sermon(s.id).t;
   const list=rows.map((r,i)=>{const st=t, m=cueMin(r); t+=m*60000;
     if(cueEdit===i)return cueForm(r,i);
     const live=!S.end[s.id]&&now>=st&&(now<t||(!m&&i===rows.length-1))&&!ended(s), open=cueOpen===i||live;
-    return `<div class="cue${live?' now':''}"><button class="cuehd" data-act="cueopen" data-i="${i}" aria-expanded="${open}"><span class="no mono">${hm(new Date(st))}</span><span class="ti">${esc(r.t||'')}${/설교|말씀/.test(r.t||'')&&r.vid?`<em>${esc(r.vid.split('\n').join(' '))}</em>`:''}${r.who?`<small>${esc(r.who)}</small>`:''}</span><span class="tm mono">${m?m+'분':''}</span></button>${open?`<div class="cuebd"><dl><dt>담당</dt><dd>${dd(r.who)}</dd><dt>세부사항</dt><dd>${dd(r.vid)}</dd><dt>준비</dt><dd>${dd(r.note)}</dd></dl>
+    return `<div class="cue${live?' now':''}"><button class="cuehd" data-act="cueopen" data-i="${i}" aria-expanded="${open}"><span class="no mono">${hm(new Date(st))}</span><span class="ti">${esc(r.t||'')}${/설교|말씀/.test(r.t||'')&&smT?`<em>${esc(smT)}</em>`:''}${r.who?`<small>${esc(r.who)}</small>`:''}</span><span class="tm mono">${m?m+'분':''}</span></button>${open?`<div class="cuebd"><dl><dt>담당</dt><dd>${dd(r.who)}</dd><dt>세부사항</dt><dd>${dd(r.vid)}</dd><dt>준비</dt><dd>${dd(r.note)}</dd></dl>
       <div class="cueact"><button data-act="cueedit" data-i="${i}">수정</button><button data-act="cuemove" data-i="${i}" data-v="-1"${i===0?' disabled':''}>위로</button><button data-act="cuemove" data-i="${i}" data-v="1"${i===rows.length-1?' disabled':''}>아래로</button></div></div>`:''}</div>`}).join('');
   const add=cueEdit===rows.length?cueForm(null,rows.length):`<div class="cueact"><button class="cueadd" data-act="cuenew">＋ 순서 추가</button>${rows.length?'':'<button class="cueadd" data-act="cuetpl">기본 틀 넣기</button>'}</div>`;
+  const sm=sermon(s.id), none='<span style="color:var(--muted)">미정</span>';
+  const serm=cueSermEdit?`<div class="serm"><div class="cuef" style="padding:0"><label class="full">말씀 제목<input id="sm_t" maxlength="120" value="${esc(sm.t)}"></label><label class="full">본문 구절<input id="sm_v" maxlength="120" value="${esc(sm.v)}"></label><div class="cueact full"><button class="pri" data-act="cuesermsave">저장</button><button data-act="cuesermcancel">취소</button></div></div></div>`
+    :`<div class="serm"><dl><dt>말씀 제목</dt><dd class="big">${sm.t?esc(sm.t):none}</dd><dt>본문 구절</dt><dd>${sm.v?esc(sm.v):none}</dd></dl><button class="cueadd" data-act="cueserm">수정</button></div>`;
   const fa=att[s.id], faImg=fa&&/^image\//.test(fa.type), pend=cuePend&&cuePend.sid===s.id;
   const up=`<div class="cueact"><label class="cueadd cuefile">＋ 큐시트 파일 올리기<input type="file" id="cueFile" accept=".hwp,.pdf,image/*,application/pdf" hidden></label>${fa?(faImg?`<button class="cueadd" data-act="cueimg">${cueImg?'원본 접기':'원본 보기'}</button>`:`<a class="cueadd" href="${fa.url}" target="_blank" rel="noopener">원본 PDF 열기</a>`)+`<button class="cueadd" data-act="cueattdel">${cueDelArm?'한 번 더 누르면 삭제':'원본 삭제'}</button>`:''}</div>
   <p class="note">한글(hwp) 파일은 순서 줄로 바꿔 넣고, 사진·PDF는 원본으로 붙입니다. 붙인 사진·PDF 원본은 이 기기에만 저장됩니다.</p>
   ${pend?`<div class="cuepend"><b>"${esc(cuePend.name)}"에서 순서 ${cuePend.rows.length}개를 읽었습니다.</b><span>지금 있는 큐시트를 이 내용으로 바꿉니다.</span><div class="cueact"><button class="pri" data-act="cueapply">바꾸기</button><button data-act="cuedrop">취소</button></div></div>`:''}
   ${faImg&&cueImg?`<img class="cueimg" src="${fa.url}" alt="큐시트 원본 ${esc(fa.name)}">`:''}`;
   return `${weekBar()}<select class="cuesel" data-cue="1" aria-label="예배 선택">${opts}</select>
+  ${cueMeta(s.id).title?`<h2 class="cuetitle">${esc(cueMeta(s.id).title)}</h2>`:''}
+  ${serm}
   ${up}
   ${rows.length?'':'<p class="note">아직 큐시트가 없습니다. 순서를 추가하거나 기본 틀을 넣고 고쳐 쓰세요.</p>'}
   <div class="cues">${list}${add}</div>`;
 }
-function cuePut(rows){put('cue',cueSid,rows.length?{rows,at:Date.now()}:null)}
+const cueMeta=sid=>{const d=S.cue[sid]&&Array.isArray(S.cue[sid].rows)?S.cue[sid]:CUE_FILE[sid]||{};
+  return {title:String(d.title||''),src:String(d.src||''),...(typeof d.st==='string'?{st:d.st}:{}),...(typeof d.sv==='string'?{sv:d.sv}:{})}};
+/* 말씀 제목과 본문 구절: 직접 적은 값이 우선, 없으면 큐시트의 설교·성경봉독 줄에서 가져온다 */
+let cueSermEdit=false;
+const sermon=sid=>{const m=cueMeta(sid), rows=cueRows(sid), one=x=>x&&x.vid?x.vid.split('\n').join(' ').trim():'';
+  return {t:typeof m.st==='string'?m.st:one(rows.find(r=>/설교|말씀/.test(r.t||''))), v:typeof m.sv==='string'?m.sv:one(rows.find(r=>/성경\s*봉독|본문/.test(r.t||'')))}};
+function cuePut(rows){put('cue',cueSid,rows.length?{rows,...cueMeta(cueSid),at:Date.now()}:null)}
 function cueAct(a,b){
   const rows=cueRows(cueSid).map(r=>({...r})), i=Number(b.dataset.i);
   if(a!=='cueattdel')cueDelArm=false;
-  if(a==='cueimg'){cueImg=!cueImg;render()}
+  if(a==='cueserm'){cueSermEdit=true;render()}
+  else if(a==='cuesermcancel'){cueSermEdit=false;render()}
+  else if(a==='cuesermsave'){const st=document.getElementById('sm_t').value.trim(), sv=document.getElementById('sm_v').value.trim();cueSermEdit=false;put('cue',cueSid,{rows,...cueMeta(cueSid),st,sv,at:Date.now()})}
+  else if(a==='cueimg'){cueImg=!cueImg;render()}
   else if(a==='cueattdel'){if(!cueDelArm){cueDelArm=true;render()}else{cueDelArm=false;const sid=cueSid;idbTx(st=>st.delete(sid)).catch(()=>{}).then(()=>{attSet(sid,null);render()})}}
   else if(a==='cueapply'){cueApply()}
   else if(a==='cuedrop'){cuePend=null;render()}
@@ -825,7 +847,7 @@ function tickCue(now){
   if(c){const left=c.end?Math.max(0,Math.ceil((c.end-now)/1000)):0;
     document.getElementById('ncT').textContent='지금 · '+(c.row.t||'');
     document.getElementById('ncL').textContent=c.end?'−'+pad(Math.floor(left/60))+':'+pad(left%60):'';
-    document.getElementById('ncN').textContent=(/설교|말씀/.test(c.row.t||'')&&c.row.vid?c.row.vid.split('\n').join(' ')+' · ':'')+(c.row.who?c.row.who+' · ':'')+(c.next?'다음: '+(c.next.t||'')+(c.end?' ('+hm(new Date(c.end))+')':''):'마지막 순서');}
+    document.getElementById('ncN').textContent=(/설교|말씀/.test(c.row.t||'')&&sermon(s.id).t?sermon(s.id).t+' · ':'')+(c.row.who?c.row.who+' · ':'')+(c.next?'다음: '+(c.next.t||'')+(c.end?' ('+hm(new Date(c.end))+')':''):'마지막 순서');}
   nb.hidden=!c;
   if(key!==cueLive){cueLive=key;if((location.hash||'')==='#cue'){render();const el=document.querySelector('.cue.now');if(el)el.scrollIntoView({block:'center',behavior:'smooth'})}}
 }
@@ -886,7 +908,7 @@ document.getElementById('view').addEventListener('click',e=>{
   else if(a==='wk'){wk=Math.max(0,Math.min(1,wk+Number(b.dataset.v)));render()}
   else if(a==='cal'&&mcpNs){b.disabled=true;mcpNs.callTool('Google Calendar','list_events',calInput()).then(applyCal).catch(calErr)}
 });
-document.getElementById('view').addEventListener('change',e=>{const t=e.target;if(t.id==='cueFile'){const fl=t.files&&t.files[0];t.value='';cueFile(fl);return}if(t.dataset&&t.dataset.cue){cueSid=t.value;cueOpen=-1;cueEdit=-1;render();return}if(t.dataset&&t.dataset.own){const id=t.dataset.own,o=owners(id).slice();o[Number(t.dataset.oi)||0]=t.value;const n=o.map(x=>x||'').filter(Boolean);put('own',id,n.length?{n,at:Date.now()}:null)}});
+document.getElementById('view').addEventListener('change',e=>{const t=e.target;if(t.id==='cueFile'){const fl=t.files&&t.files[0];t.value='';cueFile(fl);return}if(t.dataset&&t.dataset.cue){cueSid=t.value;cueOpen=-1;cueEdit=-1;cueSermEdit=false;render();return}if(t.dataset&&t.dataset.own){const id=t.dataset.own,o=owners(id).slice();o[Number(t.dataset.oi)||0]=t.value;const n=o.map(x=>x||'').filter(Boolean);put('own',id,n.length?{n,at:Date.now()}:null)}});
 document.getElementById('view').addEventListener('focusout',()=>setTimeout(()=>{if(dirty)render()},0));
 window.addEventListener('hashchange',render);
 
