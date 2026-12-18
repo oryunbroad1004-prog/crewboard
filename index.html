@@ -673,7 +673,12 @@ async function cueFile(file){
       cuePend={sid:s.id,rows,name:nm,title:(doc.title||'').replace(/\s+/g,' ').slice(0,120)}; if(cueRows(s.id).length)render(); else cueApply()}
     else if(isImg||isPdf){if(file.size>25*1048576)throw new Error('25MB보다 큰 파일은 붙일 수 없습니다.');
       const o={name:nm,type:isPdf?'application/pdf':file.type,blob:file};
-      await idbTx(st=>st.put(o,s.id));attSet(s.id,o);cueImg=isImg;toast('원본을 붙였습니다. 이 기기에만 저장됩니다.');render()}
+      if(sb){if(file.size>15*1048576)throw new Error('15MB보다 큰 파일은 올릴 수 없습니다.');
+        toast('원본을 올리는 중입니다…');
+        const r=await fetch(SB_URL+'/storage/v1/object/cue/'+encodeURIComponent(s.id),{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'x-upsert':'true','Content-Type':o.type||'application/octet-stream'},body:file});
+        if(!r.ok)throw new Error('원본을 올리지 못했습니다. 다시 시도해 주세요.');
+        cueImg=isImg;put('cue',s.id,{rows:cueRows(s.id).map(x=>({...x})),...cueMeta(s.id),att:{name:nm.slice(0,120),type:o.type,v:Date.now()},at:Date.now()});toast('원본을 붙였습니다. 팀 전체가 볼 수 있습니다.')}
+      else{await idbTx(st=>st.put(o,s.id));attSet(s.id,o);cueImg=isImg;toast('원본을 붙였습니다. 이 기기에만 저장됩니다.');render()}}
     else if(/\.hwpx$/i.test(nm))throw new Error('hwpx 파일은 아직 읽지 못합니다. hwp, 사진, PDF로 올려 주세요.');
     else throw new Error('hwp, 사진, PDF 파일만 올릴 수 있습니다.');
   }catch(e){toast(e&&e.message?e.message:'파일을 읽지 못했습니다.')}
@@ -768,9 +773,9 @@ function vCue(){
   const sm=sermon(s.id), none='<span style="color:var(--muted)">미정</span>';
   const serm=cueSermEdit?`<div class="serm"><div class="cuef" style="padding:0"><label class="full">말씀 제목<input id="sm_t" maxlength="120" value="${esc(sm.t)}"></label><label class="full">본문 구절<input id="sm_v" maxlength="120" value="${esc(sm.v)}"></label><div class="cueact full"><button class="pri" data-act="cuesermsave">저장</button><button data-act="cuesermcancel">취소</button></div></div></div>`
     :`<div class="serm"><dl><dt>말씀 제목</dt><dd class="big">${sm.t?esc(sm.t):none}</dd><dt>본문 구절</dt><dd>${sm.v?esc(sm.v):none}</dd></dl><button class="cueadd" data-act="cueserm">수정</button></div>`;
-  const fa=att[s.id], faImg=fa&&/^image\//.test(fa.type), pend=cuePend&&cuePend.sid===s.id;
+  const fa=attOf(s.id), faImg=fa&&/^image\//.test(fa.type), pend=cuePend&&cuePend.sid===s.id;
   const up=`<div class="cueact"><label class="cueadd cuefile">＋ 큐시트 파일 올리기<input type="file" id="cueFile" accept=".hwp,.pdf,image/*,application/pdf" hidden></label>${fa?(faImg?`<button class="cueadd" data-act="cueimg">${cueImg?'원본 접기':'원본 보기'}</button>`:`<a class="cueadd" href="${fa.url}" target="_blank" rel="noopener">원본 PDF 열기</a>`)+`<button class="cueadd" data-act="cueattdel">${cueDelArm?'한 번 더 누르면 삭제':'원본 삭제'}</button>`:''}</div>
-  <p class="note">한글(hwp) 파일은 순서 줄로 바꿔 넣고, 사진·PDF는 원본으로 붙입니다. 붙인 사진·PDF 원본은 이 기기에만 저장됩니다.</p>
+  <p class="note">한글(hwp) 파일은 순서 줄로 바꿔 넣고, 사진·PDF는 원본으로 붙입니다.${sb?' 올린 내용은 팀 전체에 공유됩니다.':' 붙인 원본은 이 기기에만 저장됩니다.'}</p>
   ${pend?`<div class="cuepend"><b>"${esc(cuePend.name)}"에서 순서 ${cuePend.rows.length}개를 읽었습니다.</b><span>지금 있는 큐시트를 이 내용으로 바꿉니다.</span><div class="cueact"><button class="pri" data-act="cueapply">바꾸기</button><button data-act="cuedrop">취소</button></div></div>`:''}
   ${faImg&&cueImg?`<img class="cueimg" src="${fa.url}" alt="큐시트 원본 ${esc(fa.name)}">`:''}`;
   return `${weekBar()}<select class="cuesel" data-cue="1" aria-label="예배 선택">${opts}</select>
@@ -781,12 +786,14 @@ function vCue(){
   <div class="cues">${list}${add}</div>`;
 }
 const cueMeta=sid=>{const d=S.cue[sid]&&Array.isArray(S.cue[sid].rows)?S.cue[sid]:CUE_FILE[sid]||{};
-  return {title:String(d.title||''),src:String(d.src||''),...(typeof d.st==='string'?{st:d.st}:{}),...(typeof d.sv==='string'?{sv:d.sv}:{})}};
+  return {title:String(d.title||''),src:String(d.src||''),...(typeof d.st==='string'?{st:d.st}:{}),...(typeof d.sv==='string'?{sv:d.sv}:{}),...(d.att&&typeof d.att==='object'&&d.att.v?{att:{name:String(d.att.name||''),type:String(d.att.type||''),v:Number(d.att.v)||0}}:{})}};
+/* 붙인 원본: 공유 저장소에 올린 것이 우선, 없으면 이 기기에만 있는 것 */
+const attOf=sid=>{const a=cueMeta(sid).att;return a?{name:a.name,type:a.type,url:SB_URL+'/storage/v1/object/public/cue/'+encodeURIComponent(sid)+'?v='+a.v,shared:true}:att[sid]||null};
 /* 말씀 제목과 본문 구절: 직접 적은 값이 우선, 없으면 큐시트의 설교·성경봉독 줄에서 가져온다 */
 let cueSermEdit=false;
 const sermon=sid=>{const m=cueMeta(sid), rows=cueRows(sid), one=x=>x&&x.vid?x.vid.split('\n').join(' ').trim():'';
   return {t:typeof m.st==='string'?m.st:one(rows.find(r=>/설교|말씀/.test(r.t||''))), v:typeof m.sv==='string'?m.sv:one(rows.find(r=>/성경\s*봉독|본문/.test(r.t||'')))}};
-function cuePut(rows){put('cue',cueSid,rows.length?{rows,...cueMeta(cueSid),at:Date.now()}:null)}
+function cuePut(rows){const m=cueMeta(cueSid);put('cue',cueSid,rows.length||m.att||m.st||m.sv?{rows,...m,at:Date.now()}:null)}
 function cueAct(a,b){
   const rows=cueRows(cueSid).map(r=>({...r})), i=Number(b.dataset.i);
   if(a!=='cueattdel')cueDelArm=false;
@@ -794,7 +801,7 @@ function cueAct(a,b){
   else if(a==='cuesermcancel'){cueSermEdit=false;render()}
   else if(a==='cuesermsave'){const st=document.getElementById('sm_t').value.trim(), sv=document.getElementById('sm_v').value.trim();cueSermEdit=false;put('cue',cueSid,{rows,...cueMeta(cueSid),st,sv,at:Date.now()})}
   else if(a==='cueimg'){cueImg=!cueImg;render()}
-  else if(a==='cueattdel'){if(!cueDelArm){cueDelArm=true;render()}else{cueDelArm=false;const sid=cueSid;idbTx(st=>st.delete(sid)).catch(()=>{}).then(()=>{attSet(sid,null);render()})}}
+  else if(a==='cueattdel'){if(!cueDelArm){cueDelArm=true;render()}else{cueDelArm=false;const sid=cueSid, m=cueMeta(sid);if(m.att){delete m.att;fetch(SB_URL+'/storage/v1/object/cue/'+encodeURIComponent(sid),{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}}).catch(()=>{});put('cue',sid,rows.length||m.st||m.sv?{rows,...m,at:Date.now()}:null)}else idbTx(st=>st.delete(sid)).catch(()=>{}).then(()=>{attSet(sid,null);render()})}}
   else if(a==='cueapply'){cueApply()}
   else if(a==='cuedrop'){cuePend=null;render()}
   else if(a==='cueopen'){cueOpen=cueOpen===i?-1:i;cueEdit=-1;render()}
