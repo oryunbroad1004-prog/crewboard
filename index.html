@@ -154,7 +154,10 @@ details.more[open] summary{margin-bottom:4px}
 .cuesel{width:100%;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:9px 8px;font:inherit;font-size:15px;font-weight:600}
 .cues{display:flex;flex-direction:column;gap:5px}
 .cue{background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden}
-.cue.now{border-color:var(--pgm)} .cue.now .no{background:var(--pgm);color:#fff}
+.cue.now{border:3px solid var(--pgm);margin-block:4px} .cue.now .no{background:var(--pgm);color:#fff;font-size:19px}
+.cue.now .cuehd .ti{font-size:26px;padding-block:20px} .cue.now .cuehd .ti small{font-size:15px} .cue.now .cuebd dl{font-size:16px}
+@media (prefers-reduced-motion:no-preference){.cue.now{animation:cuein .35s ease-out}}
+@keyframes cuein{from{transform:scale(.97);opacity:.6}}
 .cuehd{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:stretch;width:100%;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit}
 .cuehd .no{display:grid;place-items:center;background:var(--panel2);border-right:1px solid var(--line);font-size:17px;font-weight:700}
 .cuehd .ti{padding:13px 10px;font-size:18px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
@@ -250,16 +253,27 @@ const ROSTER={
   '고진우':['7:00~17:30','휴무','대휴','13:00~21:00','휴무','11:30~23:00','11:00~17:00'],
   '고한빛':['9:00~18:00','휴무','9:30~18:30','9:30~18:30','휴무','휴무','휴무']},
   sum:{'최승훈':'36:00','이현철':'45:00','최연훈':'45:00','김경건':'45:00','김민아':'36:00','한겨레':'36:00','고진우':'36:00','고한빛':'27:00'}},
- '2026-12-20':{note:'수요일 뉴스 촬영 · 금요일 성탄예배',rows:{
-  '최승훈':['7:00~17:30','휴무','휴무','10:00~21:00','휴무','7:00~23:30','10:00~17:00'],
-  '이현철':['7:00~17:30','휴무','휴무','10:00~15:00','휴무','7:00~23:30','9:00~15:00'],
-  '최연훈':['7:00~17:30','휴무','13:00~18:00','10:00~14:00','휴무','7:00~23:30','대휴'],
-  '김경건':['7:00~17:30','휴무','휴무','10:00~21:00','휴무','7:00~23:00','10:00~16:00'],
-  '김민아':['7:00~17:30','휴무','대휴','10:00~21:00','휴무','7:00~22:30','11:00~17:00'],
-  '한겨레':['7:00~17:30','휴무','대휴','10:00~21:00','휴무','7:00~23:00','13:00~17:00'],
+ '2026-12-20':{note:'수요일 뉴스 촬영(11:00) · 금요일 성탄예배',rows:{
+  '최승훈':['7:00~17:30','휴무','휴무','16:00~21:00','휴무','7:00~23:30','9:00~13:00'],
+  '이현철':['7:00~17:30','휴무','10:00~15:00','11:00~15:00','휴무','7:00~23:30','휴무'],
+  '최연훈':['7:00~17:30','휴무','13:00~18:00','10:00~14:00','휴무','7:00~23:30','휴무'],
+  '김경건':['7:00~17:30','휴무','10:30~22:00','10:00~21:00','휴무','7:00~23:00','10:00~16:00'],
+  '김민아':['7:30~17:30','휴무','대휴','13:00~21:00','휴무','7:00~22:30','휴무'],
+  '한겨레':['7:00~17:30','휴무','대휴','10:00~15:30','휴무','7:00~23:00','13:00~17:00'],
   '고진우':['7:00~17:30','휴무','휴무','10:00~15:30','휴무','7:00~23:00','11:00~15:00'],
   '고한빛':['9:00~18:00','휴무','10:00~16:00','10:00~18:00','휴무','8:30~21:30','연차']},
-  sum:{'최승훈':'45:00','이현철':'38:00','최연훈':'36:00','김경건':'43:30','김민아':'43:00','한겨레':'41:30','고진우':'36:00','고한빛':'36:00'}}};
+  sum:{'최승훈':'36:00','이현철':'36:00','최연훈':'36:00','김경건':'55:00','김민아':'33:30','한겨레':'36:00','고진우':'36:00','고한빛':'36:00'}},
+ '2026-12-27':{note:'',rows:{
+  '최승훈':['7:00~17:30','휴무','휴무','10:00~21:00','15:00~1:00','14:00~23:30','9:00~13:00'],
+  '이현철':['7:00~17:30','휴무','연차','휴무','15:00~1:00','13:00~23:30','10:00~15:00'],
+  '최연훈':['7:00~17:30','휴무','10:00~16:30','10:00~16:00','11:00~1:00','13:00~23:30','휴무'],
+  '김경건':['7:00~17:30','휴무','10:00~17:00','10:00~21:00','15:00~1:00','10:00~23:00','10:00~16:00'],
+  '김민아':['7:00~17:30','휴무','휴무','대휴','13:00~1:00','15:00~22:30','11:00~17:00'],
+  '한겨레':['7:00~17:30','휴무','휴무','10:00~21:00','15:00~1:00','15:30~23:00','11:00~17:00'],
+  '고진우':['7:00~17:30','휴무','휴무','11:00~21:00','15:00~1:00','10:00~23:00','11:00~16:30'],
+  '고한빛':['9:00~18:30','휴무','연차','9:30~18:30','13:00~21:30','휴무','대휴']},
+  sum:{'최승훈':'45:00','이현철':'36:00','최연훈':'47:30','김경건':'57:30','김민아':'36:00','한겨레':'45:00','고진우':'49:00','고한빛':'27:00'}}};
+const ROSTER_AT='12/18';
 const MATS=[{k:'sermon',name:'원고'},{k:'praise',name:'콘티'},{k:'notice',name:'광고'}];
 const MSTAT=['미수령','수령','작업 중','완료'];
 const CHK=[{k:'sub',name:'자막'},{k:'led',name:'전광판'},{k:'pd',name:'송출'},{k:'light',name:'조명'}];
@@ -433,7 +447,7 @@ function vRoster(){
     return /~/.test(v)?`<td class="mono${t}">${v.split('~').map(short).join('<br>')}</td>`:`<td class="${v?'off':''}${t}">${v||'·'}</td>`}).join('')}<td class="sum mono">${short(r.sum[n]||'')}</td></tr>`).join('');
   return `${weekBar()}<p class="note">${esc(r.note)}</p>
   <div class="scroll"><table><colgroup><col class="c-name"><col span="7"><col class="c-sum"></colgroup><thead><tr><th class="name"></th>${head}<th>합계<b>시간</b></th></tr></thead><tbody>${body}</tbody></table></div>
-  <p class="note">"영상팀 통합 근무표" 시트를 12/16에 옮겨 적은 내용입니다. 수정은 시트에서 하고, 여기는 보기 전용입니다.</p>`;
+  <p class="note">"영상팀 통합 근무표" 시트를 ${ROSTER_AT}에 옮겨 적은 내용입니다. 수정은 시트에서 하고, 여기는 보기 전용입니다.</p>`;
 }
 
 /* ── 화면: 큐시트 (예배별 순서. 줄을 누르면 상세가 펼쳐진다) ── */
@@ -470,7 +484,7 @@ function vCue(){
   const dd=v=>v?esc(v):'<span style="color:var(--muted)">없음</span>';
   const list=rows.map((r,i)=>{const st=t, m=cueMin(r); t+=m*60000;
     if(cueEdit===i)return cueForm(r,i);
-    const open=cueOpen===i, live=m>0&&now>=st&&now<t&&!S.end[s.id];
+    const live=!S.end[s.id]&&now>=st&&(now<t||(!m&&i===rows.length-1))&&now<s.start.getTime()+DUR*3, open=cueOpen===i||live;
     return `<div class="cue${live?' now':''}"><button class="cuehd" data-act="cueopen" data-i="${i}" aria-expanded="${open}"><span class="no mono">${hm(new Date(st))}</span><span class="ti">${esc(r.t||'')}${r.who?`<small>${esc(r.who)}</small>`:''}</span><span class="tm mono">${m?m+'분':''}</span></button>${open?`<div class="cuebd"><dl><dt>담당</dt><dd>${dd(r.who)}</dd><dt>세부사항</dt><dd>${dd(r.vid)}</dd><dt>준비</dt><dd>${dd(r.note)}</dd></dl>
       <div class="cueact"><button data-act="cueedit" data-i="${i}">수정</button><button data-act="cuemove" data-i="${i}" data-v="-1"${i===0?' disabled':''}>위로</button><button data-act="cuemove" data-i="${i}" data-v="1"${i===rows.length-1?' disabled':''}>아래로</button></div></div>`:''}</div>`}).join('');
   const add=cueEdit===rows.length?cueForm(null,rows.length):`<div class="cueact"><button class="cueadd" data-act="cuenew">＋ 순서 추가</button>${rows.length?'':'<button class="cueadd" data-act="cuetpl">기본 틀 넣기</button>'}</div>`;
@@ -533,7 +547,7 @@ function tickCue(now){
     document.getElementById('ncL').textContent=c.end?'−'+pad(Math.floor(left/60))+':'+pad(left%60):'';
     document.getElementById('ncN').textContent=(c.row.who?c.row.who+' · ':'')+(c.next?'다음: '+(c.next.t||'')+(c.end?' ('+hm(new Date(c.end))+')':''):'마지막 순서');}
   nb.hidden=!c;
-  if(key!==cueLive){cueLive=key;if((location.hash||'')==='#cue')render()}
+  if(key!==cueLive){cueLive=key;if((location.hash||'')==='#cue'){render();const el=document.querySelector('.cue.now');if(el)el.scrollIntoView({block:'center',behavior:'smooth'})}}
 }
 function tick(){
   const n=new Date(), ck=document.getElementById('clock');ck.textContent=pad(n.getHours())+':'+pad(n.getMinutes())+':'+pad(n.getSeconds());
