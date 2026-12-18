@@ -158,12 +158,16 @@ details.more[open] summary{margin-bottom:4px}
 .cues{display:flex;flex-direction:column;gap:5px}
 .cue{background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden}
 .cue.now{border:3px solid var(--pgm);margin-block:4px} .cue.now .no{background:var(--pgm);color:#fff;font-size:19px}
-.cue.now .cuehd .ti{font-size:26px;padding-block:20px} .cue.now .cuehd .ti small{font-size:15px} .cue.now .cuebd dl{font-size:16px}
+.cue.now .cuehd .ti{font-size:26px;padding-block:20px} .cue.now .cuehd .ti em{display:block;font-style:normal;font-size:15px;font-weight:600;color:var(--stby);margin-top:2px}
+.cue.now .cuehd .ti em{font-size:18px}
+.cuehd .ti small{font-size:15px} .cue.now .cuebd dl{font-size:16px}
 @media (prefers-reduced-motion:no-preference){.cue.now{animation:cuein .35s ease-out}}
 @keyframes cuein{from{transform:scale(.97);opacity:.6}}
 .cuehd{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:stretch;width:100%;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit}
 .cuehd .no{display:grid;place-items:center;background:var(--panel2);border-right:1px solid var(--line);font-size:17px;font-weight:700}
 .cuehd .ti{padding:13px 10px;font-size:18px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.cuehd .ti em{display:block;font-style:normal;font-size:15px;font-weight:600;color:var(--stby);margin-top:2px}
+.cue.now .cuehd .ti em{font-size:18px}
 .cuehd .ti small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:2px}
 .cuehd .tm{padding:8px 10px;display:flex;align-items:center;font-size:13px;font-weight:500;color:var(--muted)}
 .cuehd .tm small{font-size:11px;font-weight:500;color:var(--muted)}
@@ -750,7 +754,7 @@ function vCue(){
   const list=rows.map((r,i)=>{const st=t, m=cueMin(r); t+=m*60000;
     if(cueEdit===i)return cueForm(r,i);
     const live=!S.end[s.id]&&now>=st&&(now<t||(!m&&i===rows.length-1))&&!ended(s), open=cueOpen===i||live;
-    return `<div class="cue${live?' now':''}"><button class="cuehd" data-act="cueopen" data-i="${i}" aria-expanded="${open}"><span class="no mono">${hm(new Date(st))}</span><span class="ti">${esc(r.t||'')}${r.who?`<small>${esc(r.who)}</small>`:''}</span><span class="tm mono">${m?m+'분':''}</span></button>${open?`<div class="cuebd"><dl><dt>담당</dt><dd>${dd(r.who)}</dd><dt>세부사항</dt><dd>${dd(r.vid)}</dd><dt>준비</dt><dd>${dd(r.note)}</dd></dl>
+    return `<div class="cue${live?' now':''}"><button class="cuehd" data-act="cueopen" data-i="${i}" aria-expanded="${open}"><span class="no mono">${hm(new Date(st))}</span><span class="ti">${esc(r.t||'')}${/설교|말씀/.test(r.t||'')&&r.vid?`<em>${esc(r.vid.split('\n').join(' '))}</em>`:''}${r.who?`<small>${esc(r.who)}</small>`:''}</span><span class="tm mono">${m?m+'분':''}</span></button>${open?`<div class="cuebd"><dl><dt>담당</dt><dd>${dd(r.who)}</dd><dt>세부사항</dt><dd>${dd(r.vid)}</dd><dt>준비</dt><dd>${dd(r.note)}</dd></dl>
       <div class="cueact"><button data-act="cueedit" data-i="${i}">수정</button><button data-act="cuemove" data-i="${i}" data-v="-1"${i===0?' disabled':''}>위로</button><button data-act="cuemove" data-i="${i}" data-v="1"${i===rows.length-1?' disabled':''}>아래로</button></div></div>`:''}</div>`}).join('');
   const add=cueEdit===rows.length?cueForm(null,rows.length):`<div class="cueact"><button class="cueadd" data-act="cuenew">＋ 순서 추가</button>${rows.length?'':'<button class="cueadd" data-act="cuetpl">기본 틀 넣기</button>'}</div>`;
   const fa=att[s.id], faImg=fa&&/^image\//.test(fa.type), pend=cuePend&&cuePend.sid===s.id;
@@ -821,7 +825,7 @@ function tickCue(now){
   if(c){const left=c.end?Math.max(0,Math.ceil((c.end-now)/1000)):0;
     document.getElementById('ncT').textContent='지금 · '+(c.row.t||'');
     document.getElementById('ncL').textContent=c.end?'−'+pad(Math.floor(left/60))+':'+pad(left%60):'';
-    document.getElementById('ncN').textContent=(c.row.who?c.row.who+' · ':'')+(c.next?'다음: '+(c.next.t||'')+(c.end?' ('+hm(new Date(c.end))+')':''):'마지막 순서');}
+    document.getElementById('ncN').textContent=(/설교|말씀/.test(c.row.t||'')&&c.row.vid?c.row.vid.split('\n').join(' ')+' · ':'')+(c.row.who?c.row.who+' · ':'')+(c.next?'다음: '+(c.next.t||'')+(c.end?' ('+hm(new Date(c.end))+')':''):'마지막 순서');}
   nb.hidden=!c;
   if(key!==cueLive){cueLive=key;if((location.hash||'')==='#cue'){render();const el=document.querySelector('.cue.now');if(el)el.scrollIntoView({block:'center',behavior:'smooth'})}}
 }
