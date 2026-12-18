@@ -234,18 +234,22 @@ const SPECIAL=[
  {date:'2026-12-25',code:'xfest',name:'성탄축제',time:'19:09'},
  {date:'2027-01-05',code:'simu',name:'시무식',time:'10:00'}];
 const SHOOTS=[
+ {date:'2026-12-15',time:'15:30',name:'주만나더빙_주영희성우',kind:'shoot'},
  {date:'2026-12-16',time:'13:30',name:'전직원 경건회',kind:'meet'},
- {date:'2026-12-16',time:'15:00',name:'주만나 더빙_이승미 성우',kind:'shoot'},
- {date:'2026-12-16',time:'16:00',name:'큐티를 보다1_주경훈 목사2',kind:'shoot'},
- {date:'2026-12-18',time:'12:00',name:'뉴스(최자영 an)',kind:'shoot'},
- {date:'2026-12-18',time:'14:00',name:'큐티를 보다1_김득수 목사5',kind:'shoot'},
- {date:'2026-12-18',time:'16:00',name:'큐티를 보다1_조형래 목사4',kind:'shoot'},
- {date:'2026-12-19',time:'09:30',name:'꿈미 요송 23집 촬영 (신스튜디오)',kind:'shoot'},
+ {date:'2026-12-16',time:'15:00',name:'주만나더빙_이승미성우',kind:'shoot'},
+ {date:'2026-12-16',time:'16:00',name:'큐티를보다1_주경훈 목사2',kind:'shoot'},
+ {date:'2026-12-18',time:'12:00',name:'뉴스(최자영_an)',kind:'shoot'},
+ {date:'2026-12-18',time:'14:00',name:'큐티를보다1_김득수 목사5',kind:'shoot'},
+ {date:'2026-12-18',time:'16:00',name:'큐티를보다1_조형래 목사4',kind:'shoot'},
+ {date:'2026-12-19',time:'09:30',name:'꿈미 요송 23집 촬영(영상) · 신스튜디오',kind:'shoot'},
  {date:'2026-12-22',time:'10:15',name:'주만나 더빙 안성희 집사',kind:'shoot'},
- {date:'2026-12-22',time:'14:00',name:'큐티를 보다1_정태훈 목사5',kind:'shoot'},
- {date:'2026-12-23',time:'09:00',name:'뉴스(조혜선 an) · 종일',kind:'shoot'},
+ {date:'2026-12-22',time:'14:00',name:'큐티를보다1_정태훈 목사5',kind:'shoot'},
+ {date:'2026-12-23',time:'11:00',name:'뉴스 (조혜선an)',kind:'shoot'},
  {date:'2026-12-23',time:'13:30',name:'전직원 경건회',kind:'meet'},
- {date:'2026-12-23',time:'15:00',name:'큐티를 보다1_최주영 목사4',kind:'shoot'}];
+ {date:'2026-12-23',time:'15:00',name:'큐티를보다1_최주영 목사4',kind:'shoot'},
+ {date:'2026-12-30',time:'13:30',name:'전직원 경건회',kind:'meet'},
+ {date:'2027-01-06',time:'13:30',name:'전직원 경건회',kind:'meet'}];
+const SHOOTS_AT='12/18';
 const CREW=['최승훈','이현철','최연훈','김경건','김민아','한겨레','고진우','고한빛'];
 const ROSTER={
  '2026-12-13':{note:'금요일 뉴스 12:00',rows:{
@@ -333,9 +337,9 @@ function calErr(e){
   build(); render();
 }
 function calNote(){
-  const old=' 촬영 일정은 12/16에 옮겨 적은 내용입니다.';
+  const old=' 촬영 일정은 '+SHOOTS_AT+'에 캘린더에서 옮겨 적은 내용입니다.';
   return {live:'촬영 일정은 영상제작팀 캘린더에서 불러왔습니다 ('+hm(new Date(calAt))+' 기준).',
-    static:'촬영 일정은 12/16에 옮겨 적은 내용입니다.',
+    static:'촬영 일정은 '+SHOOTS_AT+'에 영상제작팀 캘린더에서 옮겨 적은 내용입니다.',
     reauth:'Google Calendar를 다시 연결해야 합니다 (claude.ai 설정 → 커넥터).'+old,
     noconn:'Google Calendar 커넥터가 연결되어 있지 않습니다.'+old,
     approve:'캘린더를 불러오려면 승인이 필요합니다.'+old,
