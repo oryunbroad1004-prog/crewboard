@@ -428,9 +428,9 @@ function vWeek(){
   <p class="note">${esc(calNote())} 원고 칸을 누르면 다음 단계로 바뀝니다.</p>${calState==='approve'?'<p style="margin:0"><button class="tog" style="padding:6px 12px" data-act="cal">캘린더 불러오기</button></p>':''}`;
 }
 function rowS(s){
-  const u=ended(s)?'wait':urgency(s), ck=chks(s), done=ck.filter(c=>chkDone(s.id,c.k)).length;
+  const u='wait', ck=chks(s), done=ck.filter(c=>chkDone(s.id,c.k)).length;
   return `<div class="row${ended(s)?' past':''}"><div class="tc mono">${hm(s.start)}</div><div class="body">
-  <div class="head"><h3>${esc(s.name)}</h3>${s.video?'<span class="tag sh">영상</span>'+ownSel(s):''}<span class="cnt">체크 ${done}/${ck.length}</span></div>
+  <div class="head"><h3>${esc(s.name)}</h3>${s.video?'<span class="tag sh">영상</span>'+ownSel(s):''}</div>
   <div class="mats">${mats(s).map(m=>{const v=matS(s.id,m.k);
     return `<button class="mat" data-act="mat" data-sid="${s.id}" data-k="${m.k}" data-s="${v}" data-u="${u}"><span class="n">${m.name}</span><span class="s">${MSTAT[v]}</span></button>`}).join('')}</div></div></div>`;
 }
@@ -449,8 +449,7 @@ function vCheck(){
   const total=ws.reduce((a,s)=>a+chks(s).length,0), done=ws.reduce((a,s)=>a+chks(s).filter(c=>chkDone(s.id,c.k)).length,0);
   const body=w.map(d=>{const ds=ws.filter(s=>ymd(s.start)===ymd(d)); if(!ds.length)return '';
     return `<p class="cday">${md(d)}</p>`+ds.map(s=>`<div class="crow${ended(s)?' past':''}"><span class="t mono">${hm(s.start)}</span><span class="nm">${esc(s.name)}</span>${s.video?`<span class="ow">${ownSel(s)}</span>`:''}<span class="tg">${chks(s).map(c=>`<button class="tog" data-act="chk" data-sid="${s.id}" data-k="${c.k}" aria-pressed="${chkDone(s.id,c.k)}">${c.name}</button>`).join('')}</span></div>`).join('')}).join('');
-  return `${weekBar()}<div><p class="note" style="margin-bottom:4px">남은 준비 ${done}/${total} 완료 · 지난 날짜는 목록에서 빠집니다</p><div class="prog"><i style="width:${total?Math.round(done/total*100):0}%"></i></div></div>
-  <div style="display:flex;flex-direction:column;gap:5px">${body||'<p class="clear">이번 주에 남은 예배가 없습니다.</p>'}</div>`;
+  return `${weekBar()}<div style="display:flex;flex-direction:column;gap:5px">${body||'<p class="clear">이번 주에 남은 예배가 없습니다.</p>'}</div>`;
 }
 
 /* ── 화면: 근무표 (시트 방식, 보기 전용) ── */
