@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>방송실 크루보드</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* Layout: 조정실 콘솔. 상단은 탈리 램프와 시계가 있는 상태 바, 본문은 요일을 골라 하루치만 보는 런다운. */
 :root{
@@ -404,6 +404,7 @@ function put(col,id,data){
   if(mode==='wait'){toast('아직 연결 중입니다. 잠시 후 다시 눌러 주세요.');return}
   if(mode==='ro'){toast('보기 전용으로 열려 있어 변경할 수 없습니다.');return}
   const m={...S[col]}; if(data)m[id]=data; else delete m[id]; S[col]=m; render();
+  if(sb){lsSet(LS,JSON.stringify(S));sbWrite(col,id,data);return}
   if(mode==='local'){lsSet(LS,JSON.stringify(S));return}
   const ref=db.doc(col+'/'+id), key=col+'/'+id;
   chain[key]=(chain[key]||Promise.resolve()).then(()=>data?ref.set(data):ref.delete()).catch(e=>{
@@ -412,10 +413,56 @@ function put(col,id,data){
     render();
   });
 }
+/* 깃허브 주소(Claude 밖)에서는 Supabase 표 kv에 저장해 팀 전체가 같은 내용을 본다 */
+const SB_URL='https://vvywooczzhyjdbzpelmh.supabase.co', SB_KEY='sb_publishable_M2VQEhIWdrwxS0OWja2I0g_VSkZWX1s';
+const sbH={apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'};
+let sb=false, sbRt=false, sbBusy=0;
+async function sbLoad(){
+  const r=await fetch(SB_URL+'/rest/v1/kv?select=col,id,data',{headers:sbH,cache:'no-store'}); if(!r.ok)throw new Error('load '+r.status);
+  const rows=await r.json(), n={}; COLS.forEach(k=>{n[k]={}});
+  rows.forEach(x=>{if(n[x.col]&&x.data&&typeof x.data==='object')n[x.col][x.id]=x.data});
+  if(sbBusy)return rows; /* 저장이 진행 중이면 화면을 덮어쓰지 않는다 */
+  COLS.forEach(k=>{S[k]=n[k]}); sb=true; mode='shared'; lsSet(LS,JSON.stringify(S)); render(); return rows;
+}
+function sbWrite(col,id,data){
+  const key=col+'/'+id; sbBusy++;
+  chain[key]=(chain[key]||Promise.resolve()).then(()=>data
+    ?fetch(SB_URL+'/rest/v1/kv?on_conflict=col,id',{method:'POST',headers:{...sbH,Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({col,id,data,updated_at:new Date().toISOString()})})
+    :fetch(SB_URL+'/rest/v1/kv?col=eq.'+encodeURIComponent(col)+'&id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:sbH}))
+   .then(r=>{if(!r.ok)throw new Error('save '+r.status)})
+   .catch(()=>{toast('저장하지 못했습니다. 연결을 확인하고 다시 눌러 주세요.')})
+   .then(()=>{sbBusy--; if(!sbBusy&&!sbRt)sbLoad().catch(()=>{})});
+}
+function sbLive(){
+  const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+  sc.onload=()=>{try{
+    const cl=window.supabase.createClient(SB_URL,SB_KEY);
+    cl.channel('kv').on('postgres_changes',{event:'*',schema:'public',table:'kv'},ev=>{
+      const row=ev.eventType==='DELETE'?ev.old:ev.new; if(!row||!COLS.includes(row.col)||!row.id)return;
+      const m={...S[row.col]}; if(ev.eventType==='DELETE')delete m[row.id]; else if(row.data&&typeof row.data==='object')m[row.id]=row.data; else return;
+      S[row.col]=m; render();
+    }).subscribe(st=>{sbRt=st==='SUBSCRIBED'; if(sbRt)sbLoad().catch(()=>{})});
+  }catch(e){}};
+  document.head.appendChild(sc);
+  /* 실시간 연결이 끊겨도 따라가도록 주기적으로, 그리고 화면으로 돌아올 때 다시 읽는다 */
+  setInterval(()=>{if(!document.hidden)sbLoad().catch(()=>{})},sbRt?60000:20000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sbLoad().catch(()=>{})});
+}
+function useShared(){
+  let old={}; try{old=JSON.parse(lsGet(LS)||'{}')||{}}catch(e){}
+  COLS.forEach(k=>{S[k]=old[k]||{}}); mode='wait'; render();
+  sbLoad().then(rows=>{
+    /* 공유 전에 이 기기에만 저장돼 있던 내용은 한 번만 올린다 (서버에 이미 있는 항목은 건드리지 않는다) */
+    if(!lsGet(LS+'.moved')){const have=new Set(rows.map(x=>x.col+'/'+x.id));
+      COLS.forEach(k=>Object.keys(old[k]||{}).forEach(id=>{if(!have.has(k+'/'+id)&&old[k][id]&&typeof old[k][id]==='object'){S[k]={...S[k],[id]:old[k][id]};sbWrite(k,id,old[k][id])}}));
+      lsSet(LS+'.moved','1'); render()}
+    sbLive();
+  }).catch(()=>{useLocal(); setTimeout(useShared,30000)});
+}
 function connect(){
   const timer=setTimeout(()=>{if(mode==='wait')useLocal()},10000);
   const c=window.claude;
-  if(!c||!c.use){clearTimeout(timer);useLocal();return}
+  if(!c||!c.use){clearTimeout(timer);useShared();return}
   c.use('db').then(d=>{
     if(!d){clearTimeout(timer);if(mode==='wait')useLocal();return}
     db=d;
@@ -708,7 +755,7 @@ function vCue(){
   const add=cueEdit===rows.length?cueForm(null,rows.length):`<div class="cueact"><button class="cueadd" data-act="cuenew">＋ 순서 추가</button>${rows.length?'':'<button class="cueadd" data-act="cuetpl">기본 틀 넣기</button>'}</div>`;
   const fa=att[s.id], faImg=fa&&/^image\//.test(fa.type), pend=cuePend&&cuePend.sid===s.id;
   const up=`<div class="cueact"><label class="cueadd cuefile">＋ 큐시트 파일 올리기<input type="file" id="cueFile" accept=".hwp,.pdf,image/*,application/pdf" hidden></label>${fa?(faImg?`<button class="cueadd" data-act="cueimg">${cueImg?'원본 접기':'원본 보기'}</button>`:`<a class="cueadd" href="${fa.url}" target="_blank" rel="noopener">원본 PDF 열기</a>`)+`<button class="cueadd" data-act="cueattdel">${cueDelArm?'한 번 더 누르면 삭제':'원본 삭제'}</button>`:''}</div>
-  <p class="note">한글(hwp) 파일은 순서 줄로 바꿔 넣고, 사진·PDF는 원본으로 붙입니다. 붙인 원본은 이 기기에만 저장됩니다.</p>
+  <p class="note">한글(hwp) 파일은 순서 줄로 바꿔 넣고, 사진·PDF는 원본으로 붙입니다. 붙인 사진·PDF 원본은 이 기기에만 저장됩니다.</p>
   ${pend?`<div class="cuepend"><b>"${esc(cuePend.name)}"에서 순서 ${cuePend.rows.length}개를 읽었습니다.</b><span>지금 있는 큐시트를 이 내용으로 바꿉니다.</span><div class="cueact"><button class="pri" data-act="cueapply">바꾸기</button><button data-act="cuedrop">취소</button></div></div>`:''}
   ${faImg&&cueImg?`<img class="cueimg" src="${fa.url}" alt="큐시트 원본 ${esc(fa.name)}">`:''}`;
   return `${weekBar()}<select class="cuesel" data-cue="1" aria-label="예배 선택">${opts}</select>
