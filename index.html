@@ -791,7 +791,8 @@ function vCue(){
   <div class="cues">${list}${add}</div>`;
 }
 const cueMeta=sid=>{const d=S.cue[sid]&&Array.isArray(S.cue[sid].rows)?S.cue[sid]:CUE_FILE[sid]||{};
-  return {title:String(d.title||''),src:String(d.src||''),...(typeof d.st==='string'?{st:d.st}:{}),...(typeof d.sv==='string'?{sv:d.sv}:{}),...(d.att&&typeof d.att==='object'&&d.att.v?{att:{name:String(d.att.name||''),type:String(d.att.type||''),v:Number(d.att.v)||0}}:{})}};
+  const f=CUE_FILE[sid]||{}, pick=k=>typeof d[k]==='string'?{[k]:d[k]}:typeof f[k]==='string'&&f[k]?{[k]:f[k]}:{}; /* 말씀 제목·구절은 화면에서 적은 값이 없으면 파일에서 읽어 둔 값을 쓴다 */
+  return {title:String(d.title||f.title||''),src:String(d.src||''),...pick('st'),...pick('sv'),...(d.att&&typeof d.att==='object'&&d.att.v?{att:{name:String(d.att.name||''),type:String(d.att.type||''),v:Number(d.att.v)||0}}:{})}};
 /* 붙인 원본: 공유 저장소에 올린 것이 우선, 없으면 이 기기에만 있는 것 */
 const attOf=sid=>{const a=cueMeta(sid).att;return a?{name:a.name,type:a.type,url:SB_URL+'/storage/v1/object/public/cue/'+encodeURIComponent(sid)+'?v='+a.v,shared:true}:att[sid]||null};
 /* 말씀 제목과 본문 구절: 직접 적은 값이 우선, 없으면 큐시트의 설교·성경봉독 줄에서 가져온다 */
