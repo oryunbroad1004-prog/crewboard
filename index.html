@@ -149,7 +149,7 @@ details.more[open] summary{margin-bottom:4px}
 .crow .t{font-size:13px;font-weight:700}
 .crow .nm{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crow .tg{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-.own{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);margin-left:8px;font-weight:400}
+.own{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:12px;color:var(--muted);margin-left:8px;font-weight:400}
 .own select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:3px 4px;font:inherit;font-size:13px}
 .cuesel{width:100%;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:9px 8px;font:inherit;font-size:15px;font-weight:600}
 .cues{display:flex;flex-direction:column;gap:5px}
@@ -421,8 +421,10 @@ function rowS(s){
   <div class="mats">${mats(s).map(m=>{const v=matS(s.id,m.k);
     return `<button class="mat" data-act="mat" data-sid="${s.id}" data-k="${m.k}" data-s="${v}" data-u="${u}"><span class="n">${m.name}</span><span class="s">${MSTAT[v]}</span></button>`}).join('')}</div></div></div>`;
 }
-function ownSel(s){const o=(S.own[s.id]||{}).n||'';
-  return `<label class="own">담당<select data-own="${s.id}" aria-label="${esc(s.name)} 담당자"><option value="">미정</option>${CREW.map(n=>`<option${n===o?' selected':''}>${n}</option>`).join('')}</select></label>`}
+const owners=id=>{const v=(S.own[id]||{}).n;return (Array.isArray(v)?v:v?[v]:[]).filter(x=>typeof x==='string')};
+function ownSel(s){const o=owners(s.id), cnt=Math.min(5,Math.max(3,o.filter(Boolean).length+1));
+  let h='';for(let i=0;i<cnt;i++)h+=`<select data-own="${s.id}" data-oi="${i}" aria-label="${esc(s.name)} 담당자 ${i+1}"><option value="">미정</option>${CREW.map(n=>`<option${n===o[i]?' selected':''}>${n}</option>`).join('')}</select>`;
+  return `<span class="own">담당${h}</span>`}
 const xid=x=>{let h=0;for(const ch of String(x.name))h=(h*31+ch.codePointAt(0))>>>0;return 'x_'+x.date+'_'+hm(x.start).replace(':','')+'_'+h.toString(36)};
 function rowX(x){
   return `<div class="row${Date.now()>x.start.getTime()+DUR?' past':''}"><div class="tc mono">${hm(x.start)}</div><div class="body"><div class="head"><h3>${esc(x.name)}</h3>${x.kind==='meet'?'<span class="tag">모임</span>':'<span class="tag sh">촬영</span>'}${ownSel({id:xid(x),name:x.name})}</div></div></div>`;
@@ -604,7 +606,7 @@ document.getElementById('view').addEventListener('click',e=>{
   else if(a==='wk'){wk=Math.max(0,Math.min(1,wk+Number(b.dataset.v)));render()}
   else if(a==='cal'&&mcpNs){b.disabled=true;mcpNs.callTool('Google Calendar','list_events',calInput()).then(applyCal).catch(calErr)}
 });
-document.getElementById('view').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.cue){cueSid=t.value;cueOpen=-1;cueEdit=-1;render();return}if(t.dataset&&t.dataset.own)put('own',t.dataset.own,t.value?{n:t.value,at:Date.now()}:null)});
+document.getElementById('view').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.cue){cueSid=t.value;cueOpen=-1;cueEdit=-1;render();return}if(t.dataset&&t.dataset.own){const id=t.dataset.own,o=owners(id).slice();o[Number(t.dataset.oi)||0]=t.value;const n=o.map(x=>x||'').filter(Boolean);put('own',id,n.length?{n,at:Date.now()}:null)}});
 document.getElementById('view').addEventListener('focusout',()=>setTimeout(()=>{if(dirty)render()},0));
 window.addEventListener('hashchange',render);
 
