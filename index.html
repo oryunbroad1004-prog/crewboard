@@ -466,6 +466,11 @@ function useShared(){
     if(!lsGet(LS+'.moved')){const have=new Set(rows.map(x=>x.col+'/'+x.id));
       COLS.forEach(k=>Object.keys(old[k]||{}).forEach(id=>{if(!have.has(k+'/'+id)&&old[k][id]&&typeof old[k][id]==='object'){S[k]={...S[k],[id]:old[k][id]};sbWrite(k,id,old[k][id])}}));
       lsSet(LS+'.moved','1'); render()}
+    /* 날짜가 지난 것은 하루만 남기고 공유 저장소에서 지운다 */
+    const keep=ymd(new Date(Date.now()-86400000));
+    rows.forEach(x=>{const d=/(\d{4}-\d{2}-\d{2})/.exec(String(x.id)); if(!d||d[1]>=keep||!COLS.includes(x.col))return;
+      if(x.col==='cue'&&x.data&&x.data.att)fetch(SB_URL+'/storage/v1/object/cue/'+encodeURIComponent(x.id),{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}}).catch(()=>{});
+      const m={...S[x.col]}; delete m[x.id]; S[x.col]=m; sbWrite(x.col,x.id,null)});
     sbLive();
   }).catch(()=>{useLocal(); setTimeout(useShared,30000)});
 }
