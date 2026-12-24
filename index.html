@@ -278,7 +278,10 @@ const WEEKLY=[
  {dow:5,code:'fri',name:'금요기도회',time:'20:30'}];
 /* 정기 예배가 아닌 특별 예배·행사 (나스 큐시트 기준) */
 const SPECIAL=[
+ {date:'2026-12-25',code:'xmas1',name:'성탄예배 1부',time:'08:00'},
  {date:'2026-12-25',code:'xmas2',name:'성탄예배 2부',time:'10:00'},
+ {date:'2026-12-25',code:'xmas3',name:'성탄예배 3부',time:'12:00'},
+ {date:'2026-12-25',code:'xmas4',name:'성탄예배 4부',time:'14:00'},
  {date:'2026-12-25',code:'xfest',name:'성탄축제',time:'19:09'},
  {date:'2027-01-05',code:'simu',name:'시무식',time:'10:00'}];
 const SHOOTS=[
@@ -509,7 +512,7 @@ function connect(){
 /* ── 계산 ── */
 const matS=(sid,k)=>{const v=S.mat[sid+'_'+k];const n=v?Number(v.s):0;return n>=0&&n<=3?n:0};
 /* 예배가 끝난 것으로 보는 조건: 누군가 "방송 종료"를 눌렀거나, 시작 후 DUR이 지났을 때 */
-const durOf=s=>{const r=cueRows(s.id);if(!r.length)return DUR;const m=r.reduce((a,x)=>a+cueMin(x),0)+(cueMin(r[r.length-1])?0:30);return Math.max(DUR,m*60000)};
+const durOf=s=>{const r=cueRows(s.id);if(!r.length)return DUR;const m=r.reduce((a,x)=>a+cueMin(x),0), e=s.start.getTime()+m*60000;if(m&&sessions.some(x=>x.start>s.start&&x.start.getTime()-e<=7200000))return m*60000;return Math.max(DUR,(m+(cueMin(r[r.length-1])?0:30))*60000)};
 const ended=s=>!!S.end[s.id]||Date.now()>s.start.getTime()+durOf(s);
 function urgency(s){const h=(s.start-Date.now())/3600000;return h<24?'late':h<72?'soon':'wait'}
 const chkDone=(sid,k)=>!!(S.chk[sid+'_'+k]&&S.chk[sid+'_'+k].done);
@@ -852,7 +855,7 @@ function beep(rounds){
     o.start(t);o.stop(t+0.28);}
 }
 /* 방송 중인 예배의 큐시트에서 지금 순서를 찾아 상단에 보여 준다 */
-let cueLive='';
+let cueLive='', cueAuto=null;
 function cueNow(s,now){
   const rows=cueRows(s.id); let t=s.start.getTime();
   for(let i=0;i<rows.length;i++){const m=cueMin(rows[i]), e=t+m*60000;
@@ -863,6 +866,9 @@ function cueNow(s,now){
 function tickCue(now){
   const nb=document.getElementById('nowcue'), s=sessions.find(x=>!ended(x)), c=s&&now>=s.start.getTime()?cueNow(s,now):null;
   const key=c?s.id+'#'+c.i:'';
+  const lid=s?s.id:'';
+  if(cueAuto!==null&&lid&&lid!==cueAuto&&cueSid===cueAuto&&cueEdit<0&&!cueSermEdit&&!cuePend){cueSid=lid;cueOpen=-1;cueDelArm=false;if((location.hash||'')==='#cue'){render();window.scrollTo(0,0)}}
+  cueAuto=lid;
   if(c){const left=c.end?Math.max(0,Math.ceil((c.end-now)/1000)):0;
     document.getElementById('ncT').textContent='지금 · '+(c.row.t||'');
     document.getElementById('ncL').textContent=c.end?'−'+pad(Math.floor(left/60))+':'+pad(left%60):'';
